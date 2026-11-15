@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2d1a7a">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<title>LOLA Setup and Documentation</title>
+<style>
+:root{--bg:#f6f3fd;--sf:#fff;--mu:#efebfb;--ln:#e3dcf6;--tx:#1b1340;--t2:#62598a;--navy:#2d1a7a;--ac:#5b3fd6;--ok:#0f9d6b;--bad:#d64545;--warn:#d98a00;--btn:#3a1fa6;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e0a22;--sf:#171033;--mu:#1f1743;--ln:#2e2358;--tx:#ece8fb;--t2:#a49cc9;--navy:#c3b5ff;--ac:#8267f0;--btn:#6b4df0;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(160deg,#1c0f55,#3a1fa6 60%,#6a45e6);color:#fff;padding:1.4rem 1rem 1.2rem;padding-top:calc(1.4rem + env(safe-area-inset-top))}
+.wrap{max-width:860px;margin:0 auto;padding:0 1rem}header .wrap{padding:0}
+.brand{display:flex;gap:.8rem;align-items:center}.brand img{width:56px;height:56px;border-radius:14px}
+h1{margin:0;font-size:1.35rem}header p{margin:.2rem 0 0;opacity:.85;font-size:.92rem}
+.prog{margin-top:1rem;height:8px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#ffc93c;transition:width .3s}
+.pt{font-size:.82rem;opacity:.9;margin-top:.35rem}
+main{padding:1rem 0 4rem}
+details{background:var(--sf);border:1px solid var(--ln);border-radius:14px;margin:.7rem 0;box-shadow:0 1px 2px rgba(11,31,75,.06)}
+summary{cursor:pointer;padding:.9rem 1rem;font-weight:700;display:flex;gap:.6rem;align-items:center;list-style:none;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary .n{background:var(--navy);color:var(--sf);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;flex:none}
+summary .st{margin-left:auto;font-size:.8rem;font-weight:600;color:var(--t2)}
+details[open]>summary{border-bottom:1px solid var(--ln)}
+.body{padding:1rem}.body>*:first-child{margin-top:0}
+h3{margin:1.2rem 0 .4rem;font-size:1rem}
+ol,ul{padding-left:1.25rem}li{margin:.3rem 0}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85em;background:var(--mu);padding:.1em .35em;border-radius:5px;word-break:break-all}
+.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:10px;min-height:44px;padding:.5rem 1rem;cursor:pointer;background:var(--btn);color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:.4rem}
+.btn.ghost{background:transparent;border-color:var(--ln);color:var(--tx)}.btn.sm{min-height:38px;padding:.3rem .8rem;font-size:.88rem}.btn:disabled{opacity:.5}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+input[type=text],input[type=email],input[type=password]{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:.65rem .8rem;min-height:44px;width:100%}
+label{display:block;font-weight:600;font-size:.85rem;color:var(--t2);margin:.6rem 0 .25rem}label.ck{display:flex;gap:.6rem;align-items:flex-start;font-weight:500;color:var(--tx);font-size:.92rem}label.ck input{width:20px;height:20px;margin-top:.15rem;flex:none}
+.note,.warn,.bad,.good{border-radius:10px;padding:.7rem .85rem;margin:.7rem 0;font-size:.92rem}
+.note{background:var(--mu)}.warn{background:#fff4de;color:#7a4d00}.bad{background:#fde8e8;color:#8b1a1a}.good{background:#e3f6ee;color:#0b5f42}
+@media(prefers-color-scheme:dark){.warn{background:#44350f;color:#f2cf7a}.bad{background:#4a1d1d;color:#f3a3a3}.good{background:#0f3d2e;color:#7fe0b5}}
+.kv{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-top:1px solid var(--ln);font-size:.9rem}.kv:first-of-type{border-top:0}.kv span{color:var(--t2)}.kv b{text-align:right;word-break:break-all;font-weight:600}
+.res{list-style:none;padding:0;margin:.6rem 0}.res li{display:grid;grid-template-columns:24px 1fr;gap:.5rem;padding:.5rem 0;border-top:1px solid var(--ln);align-items:start}.res li:first-child{border-top:0}.res small{display:block;color:var(--t2)}
+table{width:100%;border-collapse:collapse;font-size:.88rem;display:block;overflow-x:auto}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--t2);font-weight:600}
+textarea{width:100%;min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--mu);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:.6rem}
+.done{color:var(--ok)}
+.step-ck{display:flex;gap:.6rem;align-items:center;margin-top:1rem;padding-top:.8rem;border-top:1px dashed var(--ln);font-weight:600}.step-ck input{width:22px;height:22px}
+footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><img src="logo-96.png" alt="LOLA"><div><h1>LOLA Setup and Documentation</h1><p>Follow the steps in order. Each step has a live check so you know it worked.</p></div></div>
+<div class="prog"><i id="pbar"></i></div><div class="pt" id="ptxt">0 of 9 steps done</div></div></header>
+
+<main class="wrap">
+
+<details open id="s0"><summary><span class="n">0</span>Read me first: the big picture<span class="st"></span></summary><div class="body">
+<p>LOLA is a private SMS campaign system for one person (you). It has five parts that work together:</p>
+<table><tr><th>Part</th><th>What it does</th><th>Where it lives</th></tr>
+<tr><td><b>The app</b></td><td>The screens you use: contacts, composer, campaigns, reports</td><td>GitHub, shown by Vercel</td></tr>
+<tr><td><b>Database</b></td><td>Stores contacts, campaigns, delivery records. Locked so only you can see it</td><td>Supabase</td></tr>
+<tr><td><b>Backend function</b></td><td>The only place your Arkesel key lives. Sends SMS, reads balance, receives delivery reports, runs scheduled campaigns</td><td>Supabase Edge Function <code>lola-api</code></td></tr>
+<tr><td><b>SMS provider</b></td><td>Actually delivers the messages</td><td>Arkesel</td></tr>
+<tr><td><b>Phone app</b></td><td>The same app installed on your home screen</td><td>Your phone</td></tr></table>
+<h3>What you need before starting</h3>
+<ul><li>A Supabase account and project (you already have one: details below).</li><li>A GitHub account and a Vercel account (free plans are fine).</li><li>An Arkesel account with credit and your Sender ID registered.</li><li>About 45 minutes, a phone or computer, and a strong password for your admin login.</li></ul>
+<h3>Your project details (already filled in)</h3>
+<div class="kv"><span>Project URL</span><b id="dUrl"></b></div><div class="kv"><span>Project reference</span><b id="dRef"></b></div><div class="kv"><span>Publishable key</span><b id="dKey"></b></div>
+<details style="box-shadow:none;margin:.6rem 0"><summary style="min-height:44px;font-weight:600">Using a different (new) Supabase project? Change it here</summary><div class="body"><label for="nu">Project URL</label><input type="text" id="nu"><label for="nk">Publishable key</label><input type="text" id="nk"><div class="row"><button class="btn sm" id="pjsave">Save for this page</button></div></div></details>
+<div class="note">The publishable key is <b>designed to be public</b>. Your data is protected by database security rules, not by hiding this key. Never share a <b>secret</b> key, the <b>service_role</b> key, or your Arkesel key with anyone, including me.</div>
+<div class="warn"><b>Important:</b> Step 2 erases everything in this Supabase project's <code>public</code> area. If other websites you built (for example client sites) use this same project, <b>stop and create a new project instead</b>. A fresh project (Supabase, New project) is the safest choice, and the same steps work on it.</div>
+<div class="step-ck"><input type="checkbox" data-step="0" id="c0"><label for="c0" style="margin:0;color:inherit">I read this</label></div></div></details>
+
+<details id="s1"><summary><span class="n">1</span>Check your Supabase project is reachable<span class="st"></span></summary><div class="body">
+<p>Press the button. It talks to your project and reports what it finds.</p>
+<div class="row"><button class="btn" id="b1">Run check</button></div><ul class="res" id="r1"></ul>
+<div class="step-ck"><input type="checkbox" data-step="1" id="c1"><label for="c1" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s2"><summary><span class="n">2</span>Install the database (one SQL file, run once)<span class="st"></span></summary><div class="body">
+<p>One file builds everything: 16 tables, security rules, the sending engine, analytics, private secrets, your admin link, and the every-minute scheduler. If any part fails, Supabase undoes the whole run, so nothing is half-installed.</p>
+<h3>2a. Tell the file who you are</h3>
+<label for="adm">Your admin email (you will sign in with this)</label><input type="email" id="adm" placeholder="you@example.com" autocomplete="email">
+<label class="ck"><input type="checkbox" id="wipe"> <span>I understand this <b>deletes everything</b> in this project's <code>public</code> area (all tables and data in it). It cannot be undone.</span></label>
+<label class="ck"><input type="checkbox" id="dau"> <span>Also delete every existing <b>login</b> in this project (leave unticked unless you want a total clean-out).</span></label>
+<h3>2b. Copy it</h3>
+<div class="row"><button class="btn" id="bcopy">Copy SQL</button><button class="btn ghost" id="bdl">Download .sql</button><button class="btn ghost" id="bprev">Show SQL</button></div>
+<div id="sqlmsg"></div><textarea id="sqlbox" readonly hidden></textarea>
+<h3>2c. Run it</h3>
+<ol><li><a href="#" data-sb="sql/new" target="_blank" rel="noopener">Open the Supabase SQL Editor</a>.</li><li>Paste everything you copied. It is long: that is normal.</li><li>Press <b>Run</b> and wait about 10 to 30 seconds.</li><li>You should see one result row: <code>LOLA installed</code> with <b>tables 16</b> and a <b>next_step</b> message.</li></ol>
+<div class="note">If you see a <b>notice</b> that the scheduler was not installed, go to Database, Extensions, switch on <b>pg_cron</b> and <b>pg_net</b>, then run the file again. Everything except scheduled sending works without it.</div>
+<div class="row"><button class="btn" id="b2">Check the database</button></div><ul class="res" id="r2"></ul>
+<div class="step-ck"><input type="checkbox" data-step="2" id="c2"><label for="c2" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s3"><summary><span class="n">3</span>Create your admin login and lock sign-ups<span class="st"></span></summary><div class="body">
+<ol><li><a href="#" data-sb="auth/providers" target="_blank" rel="noopener">Open Authentication, Sign In / Providers</a>. Under <b>Email</b>, make sure email sign-in is on, then <b>turn OFF "Allow new users to sign up"</b>. Save. This makes LOLA private: nobody can register.</li>
+<li><a href="#" data-sb="auth/users" target="_blank" rel="noopener">Open Authentication, Users</a>. Press <b>Add user, Create new user</b>.</li>
+<li>Email: <b>exactly the admin email from step 2</b>. Password: strong, 10 or more characters, not used anywhere else. Tick <b>Auto Confirm User</b> if offered.</li>
+<li>That is it. The database links this email as the one and only admin automatically. Any other email can never become admin.</li></ol>
+<div class="note">If you want to receive password-reset emails reliably, Supabase's built-in email sender is limited. For personal use it is fine.</div>
+<div class="row"><button class="btn" id="b3">Check sign-ups are locked</button></div><ul class="res" id="r3"></ul>
+<div class="step-ck"><input type="checkbox" data-step="3" id="c3"><label for="c3" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s4"><summary><span class="n">4</span>Deploy the backend function<span class="st"></span></summary><div class="body">
+<p>This small program is the only thing that holds your Arkesel key and talks to Arkesel.</p>
+<div class="row"><button class="btn" id="bfn">Copy function code</button><button class="btn ghost" id="bfnp">Show code</button></div><div id="fnmsg"></div><textarea id="fnbox" readonly hidden></textarea>
+<ol><li><a href="#" data-sb="functions" target="_blank" rel="noopener">Open Edge Functions</a>. Choose <b>Deploy a new function</b>, then <b>Via Editor</b>.</li>
+<li>Name it exactly <code>lola-api</code> (lowercase, with the dash).</li><li>Delete the sample code, paste the code you copied, and press <b>Deploy</b>.</li>
+<li>Open the function's <b>settings/details</b> and turn <b>"Verify JWT" OFF</b>, then save. (The code checks your admin login itself, and the delivery webhook and scheduler cannot carry a login.)</li>
+<li><a href="#" data-sb="functions/secrets" target="_blank" rel="noopener">Open Edge Function Secrets</a>. Add one secret named <code>ARKESEL_API_KEY</code> with your Arkesel API key as the value. This is the <b>only</b> secret you add. The webhook token and scheduler secret were generated by the SQL.</li>
+<li>Optional hardening: add <code>ALLOWED_ORIGIN</code> with your Vercel address (after step 5), such as <code>https://your-app.vercel.app</code>.</li></ol>
+<div class="warn">Supabase renames menus now and then. If you cannot find an item, use the dashboard search or look for "Edge Functions" in Supabase's docs. The names above are what to look for.</div>
+<div class="row"><button class="btn" id="b4">Check the function</button></div><ul class="res" id="r4"></ul>
+<div class="step-ck"><input type="checkbox" data-step="4" id="c4"><label for="c4" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s5"><summary><span class="n">5</span>Put the app online (GitHub then Vercel)<span class="st"></span></summary><div class="body">
+<p>Your project address and publishable key are baked into <code>index.html</code> by whoever prepared your zip, so there is normally nothing to edit. For a new project, the two lines are at the top of the script in <code>index.html</code> (<code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
+<h3>GitHub (from your phone's browser)</h3>
+<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>On github.com create a <b>new repository</b>, name it <code>lola</code>, set it to <b>Private</b>.</li><li>Choose <b>Add file, Upload files</b> and select <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, all the <code>.png</code> files, and <code>GUIDE.md</code>. Then upload the <code>supabase</code> folder (it contains the SQL and function code and no secrets).</li><li>Press <b>Commit changes</b>.</li></ol>
+<h3>Vercel</h3>
+<ol><li>On vercel.com choose <b>Add New, Project</b>, import the <code>lola</code> repository.</li><li>Leave every setting as it is. Press <b>Deploy</b>.</li><li>When it finishes you get an address like <code>https://lola-xxxx.vercel.app</code>. Open it: you should see the login screen with your logo.</li></ol>
+<div class="note">Tip: once everything works you can delete <code>setup.html</code> from GitHub if you want. It holds no secrets, so keeping it is also safe.</div>
+<div class="step-ck"><input type="checkbox" data-step="5" id="c5"><label for="c5" style="margin:0;color:inherit">Done: my Vercel address opens the login page</label></div></div></details>
+
+<details id="s6"><summary><span class="n">6</span>Tell Supabase your app address<span class="st"></span></summary><div class="body">
+<ol><li><a href="#" data-sb="auth/url-configuration" target="_blank" rel="noopener">Open Authentication, URL Configuration</a>.</li><li>Set <b>Site URL</b> to your Vercel address.</li><li>Under <b>Redirect URLs</b> add the same address (and <code>https://lola-xxxx.vercel.app/**</code>). Save.</li></ol>
+<p>Without this, "Forgot password" emails link to the wrong place.</p>
+<div class="step-ck"><input type="checkbox" data-step="6" id="c6"><label for="c6" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s7"><summary><span class="n">7</span>Arkesel: key, Sender ID, price<span class="st"></span></summary><div class="body">
+<ol><li>Log in to Arkesel, top up credit, and copy your <b>API key</b> (it belongs only in the Supabase secret from step 4).</li>
+<li><b>Register your Sender ID</b> with Arkesel (up to 11 characters, for example your campaign name). Wait for their approval. LOLA cannot see approval status and will never claim it.</li>
+<li>Find your price per SMS segment on Arkesel's pricing page. You will enter it in LOLA for cost estimates.</li>
+<li>Check whether Arkesel shows your balance in <b>credits</b> or <b>cedis</b>. You tell LOLA which.</li></ol>
+<div class="warn"><b>Two details I could not verify</b> from Arkesel's public pages: the exact balance address and status-lookup address. They are two clearly marked lines near the top of the function code (<code>ARK_BALANCE_PATH</code> and <code>ARK_STATUS_PATH</code>). Compare with developers.arkesel.com. If they differ, balance shows "unavailable" and delivery status stays "Submitted" until fixed. Sending itself uses the confirmed address.</div>
+<div class="step-ck"><input type="checkbox" data-step="7" id="c7"><label for="c7" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s8"><summary><span class="n">8</span>Full connection test (sign in and check everything)<span class="st"></span></summary><div class="body">
+<p>This signs in with your admin login and checks the whole chain: login, admin link, database access, and the backend function reaching Arkesel. Your password is sent only to your own Supabase project and is not saved.</p>
+<label for="te">Admin email</label><input type="email" id="te" autocomplete="username"><label for="tp">Password</label><input type="password" id="tp" autocomplete="current-password">
+<div class="row"><button class="btn" id="b8">Run full test</button></div><ul class="res" id="r8"></ul>
+<h3>Then, inside LOLA, Settings</h3>
+<ol><li>Open your Vercel address and sign in.</li><li>Settings, SMS provider: enter your <b>Sender ID</b>, <b>price per segment</b>, and the <b>balance unit</b>. Save.</li><li>Press <b>Test connection</b>. You should see your real balance.</li></ol>
+<div class="step-ck"><input type="checkbox" data-step="8" id="c8"><label for="c8" style="margin:0;color:inherit">Done</label></div></div></details>
+
+<details id="s9"><summary><span class="n">9</span>Safe first test (send to yourself only)<span class="st"></span></summary><div class="body">
+<p>Do these in order. Use <b>your own number</b> until everything works.</p>
+<label class="ck"><input type="checkbox" class="tk"> Add yourself as a contact (your real number, consent "Consented", note "me"). Add a second test contact with consent "Unknown".</label>
+<label class="ck"><input type="checkbox" class="tk"> Import a small CSV containing a duplicate and a bad number. The preview counts must be right.</label>
+<label class="ck"><input type="checkbox" class="tk"> Make a manual list and a smart segment (Level = 200). Counts match your contacts.</label>
+<label class="ck"><input type="checkbox" class="tk"> Composer: write <code>Hello {{first_name}}</code>, pick your list. Only consented contacts count as eligible.</label>
+<label class="ck"><input type="checkbox" class="tk"> Remove a first name from a contact: preview shows "Hello Student".</label>
+<label class="ck"><input type="checkbox" class="tk"> Paste a curly apostrophe and see the Unicode warning, then use the fix button.</label>
+<label class="ck"><input type="checkbox" class="tk"> Prepare, review, tick the confirmation, send to yourself. The SMS arrives.</label>
+<label class="ck"><input type="checkbox" class="tk"> The campaign shows Submitted, then Delivered (or press "Check delivery").</label>
+<label class="ck"><input type="checkbox" class="tk"> Schedule a message 5 minutes ahead to yourself. It arrives exactly once.</label>
+<label class="ck"><input type="checkbox" class="tk"> Batch test: 2 contacts, batch size 1, pause 20 seconds.</label>
+<label class="ck"><input type="checkbox" class="tk"> Airplane mode: banner shows and sending is blocked. Back online: nothing sends by itself.</label>
+<label class="ck"><input type="checkbox" class="tk"> Settings, Record opt-outs: opt yourself out, prepare a campaign: you are excluded.</label>
+<label class="ck"><input type="checkbox" class="tk"> Export contacts, a delivery report, and the full JSON backup.</label>
+<label class="ck"><input type="checkbox" class="tk"> Install the app on your phone home screen.</label>
+<div class="step-ck"><input type="checkbox" data-step="9" id="c9"><label for="c9" style="margin:0;color:inherit">All tests passed. I am ready for real campaigns</label></div></div></details>
+
+<h2 style="margin:1.6rem 0 .2rem">Documentation</h2>
+
+<details><summary><span class="n">A</span>How to run a campaign, start to finish<span class="st"></span></summary><div class="body">
+<ol><li><b>Collect consent first.</b> Only message people who agreed (a signed sign-up sheet, a form, a WhatsApp opt-in). Record how in the contact's consent note.</li>
+<li><b>Contacts:</b> add or import. Mark them <b>Consented</b> (use the bulk Consent button on a selection).</li>
+<li><b>Contact Groups:</b> make lists (hand-picked) and smart segments (rules like Level = 200 AND Department = Accounting).</li>
+<li><b>SMS Composer:</b> name the campaign, choose recipients, write the message with placeholders, check the previews and segment count.</li>
+<li><b>Prepare and review:</b> LOLA freezes the exact message for every recipient.</li>
+<li><b>Review and send</b> (or <b>Schedule</b>): check the balance and cost, choose immediate or batches, tick the confirmation, send.</li>
+<li><b>Watch it:</b> the campaign page shows progress. Delivery reports update as networks confirm.</li></ol></div></details>
+
+<details><summary><span class="n">B</span>What each page does<span class="st"></span></summary><div class="body"><table>
+<tr><th>Page</th><th>Use it to</th></tr>
+<tr><td>Dashboard</td><td>See totals, delivery rate, balance, charts, recent activity. Filter by date.</td></tr>
+<tr><td>Contacts</td><td>Add, edit, import (CSV/Excel with preview), tag, set consent, export, custom fields.</td></tr>
+<tr><td>Contact Groups</td><td>Manual lists and smart segments with live eligible counts.</td></tr>
+<tr><td>Campaigns</td><td>Every campaign, its status, per-message results, pause, resume, cancel, duplicate, report.</td></tr>
+<tr><td>SMS Composer</td><td>Write personalised messages with live previews and cost estimate.</td></tr>
+<tr><td>Scheduled Messages</td><td>Upcoming campaigns in Ghana time. Change time or cancel.</td></tr>
+<tr><td>Delivery Reports</td><td>Message-level status with filters and CSV/Excel export.</td></tr>
+<tr><td>Message Templates</td><td>Reusable messages.</td></tr>
+<tr><td>Credit Management</td><td>Balance, estimated cost, spending history.</td></tr>
+<tr><td>Analytics</td><td>Seven charts from real records.</td></tr>
+<tr><td>Notifications</td><td>Campaign results, low credits, errors, upcoming schedules.</td></tr>
+<tr><td>Audit Logs</td><td>A permanent record of important actions.</td></tr>
+<tr><td>Settings</td><td>Sender ID, price, connection test, password, opt-outs, backups, install.</td></tr></table></div></details>
+
+<details><summary><span class="n">C</span>Key ideas explained<span class="st"></span></summary><div class="body">
+<h3>Placeholders and fallbacks</h3><p>Use <code>{{first_name}}</code>, <code>{{last_name}}</code>, <code>{{full_name}}</code>, <code>{{phone_number}}</code>, <code>{{class}}</code>, <code>{{level}}</code>, <code>{{department}}</code>, <code>{{programme}}</code> and your custom fields. Add a fallback with a bar: <code>{{department|your department}}</code>. Without a fallback, a missing first or full name becomes "Student". Any other missing value blocks sending until you fix it, so no message ever goes out with <code>{{...}}</code> showing.</p>
+<h3>SMS segments and encoding</h3><table><tr><th>Type</th><th>One SMS</th><th>Each part when split</th></tr><tr><td>Standard (GSM-7)</td><td>160 characters</td><td>153</td></tr><tr><td>Unicode (curly quotes, emoji, some accents)</td><td>70</td><td>67</td></tr></table>
+<p>Characters such as <code>^ { } [ ] ~ | \ €</code> count double. One curly apostrophe (’) switches the whole message to Unicode, which can more than double the cost. The composer warns you and has a one-tap fix. Each recipient's message is measured separately because names change the length.</p>
+<h3>Consent and opt-outs</h3><p>Only contacts marked <b>Consented</b> and not opted out are ever messaged. The server re-checks this for every message at the moment of sending, even if you changed something after preparing. To honour a "stop" reply, paste the number under Settings, Record opt-outs.</p>
+<h3>Immediate, batch and scheduled sending</h3><p><b>Immediate</b> sends everything in one run. <b>Batch</b> sends a chosen number (1 to 400) then waits a pause you set. <b>Scheduled</b> campaigns are sent by the server at a Ghana-time moment you pick, even with the app closed. Immediate and batch runs are driven by your open app: if you close it, the campaign pauses and you press Resume.</p>
+<h3>Never double-sent</h3><p>Every message has its own ID and is claimed once. A campaign can only be started once. If Arkesel does not answer (timeout), the message becomes <b>Unconfirmed</b> and is <b>not</b> resent automatically. You check, then mark it failed or re-queue it yourself.</p>
+<h3>Submitted is not Delivered</h3><p>"Submitted" means Arkesel accepted it. Only "Delivered" is confirmation from the network. Reports arrive by callback or when you press Check delivery.</p>
+<h3>Costs</h3><p>Estimated cost is segments multiplied by the price you entered. Actual cost is the measured change in your Arkesel balance during the campaign. LOLA blocks sending if your balance is lower than the estimate.</p></div></details>
+
+<details><summary><span class="n">D</span>Security, privacy and backups<span class="st"></span></summary><div class="body">
+<ul><li>Your Arkesel key exists only as a Supabase secret. It is not in the app, GitHub, or your browser.</li><li>Every table has Row Level Security. Only your admin account can read or write. The database refuses a second admin.</li><li>Private tokens (webhook, scheduler) are generated inside your database and cannot be read by the app.</li><li>Sign-in locks after 5 wrong tries for a minute (client side; Supabase also rate-limits), and you are signed out after 15 idle minutes.</li><li>Submitted campaigns cannot be deleted: they are your sending record.</li><li>Use a unique strong password. Whoever has your login can message your contacts.</li></ul>
+<h3>Backups</h3><p>Settings has <b>Everything (JSON)</b> and <b>Contacts (CSV)</b>. Do this monthly and before big campaigns. Supabase free projects do not include downloadable automatic backups. To recover: new project, run the SQL file again, import your contacts CSV.</p></div></details>
+
+<details><summary><span class="n">E</span>Troubleshooting<span class="st"></span></summary><div class="body">
+<label for="tsf">Search problems</label><input type="text" id="tsf" placeholder="type a word, like login, balance, schedule">
+<table id="tst"><tr><th>Problem</th><th>Cause and fix</th></tr>
+<tr><td>SQL says STOPPED: nothing was changed</td><td>You did not confirm the wipe or did not enter your email. Use the generator in step 2 so these are filled for you.</td></tr>
+<tr><td>SQL error and rolled back</td><td>Copy the exact error and send it to me. Your project is unchanged because the run is all-or-nothing.</td></tr>
+<tr><td>Notice: scheduler NOT installed</td><td>Database, Extensions: enable <b>pg_cron</b> and <b>pg_net</b>, run the SQL again.</td></tr>
+<tr><td>"This account is not authorised"</td><td>The login email does not exactly match the admin email from step 2. Create a user with that exact email (or run the SQL again with the email you used).</td></tr>
+<tr><td>Wrong email or password</td><td>Reset in Supabase, Authentication, Users, or use Forgot password once step 6 is done.</td></tr>
+<tr><td>Reset email goes nowhere or wrong page</td><td>Step 6: Site URL and Redirect URLs.</td></tr>
+<tr><td>Dashboard shows an error about a function</td><td>The SQL did not finish. Re-run step 2 and check "Check the database".</td></tr>
+<tr><td>"Could not reach the LOLA server function"</td><td>Function missing, not named exactly <code>lola-api</code>, or Verify JWT still on. Run "Check the function".</td></tr>
+<tr><td>"ARKESEL_API_KEY is not set"</td><td>Add the secret (step 4), then deploy the function again.</td></tr>
+<tr><td>Balance unavailable</td><td>Wrong Arkesel key, or the balance address differs from Arkesel's docs (see the warning in step 7).</td></tr>
+<tr><td>Messages stay "Submitted"</td><td>Press Refresh from provider. If still unknown, the status address may differ (step 7). Delivery callbacks also need the function deployed.</td></tr>
+<tr><td>Messages show "Unconfirmed"</td><td>Arkesel did not answer. They were not resent. Check delivery, check Arkesel's dashboard, then mark failed or re-queue.</td></tr>
+<tr><td>Scheduled message did not send</td><td>Scheduler not installed, balance too low, or Sender ID not set. A notification explains which.</td></tr>
+<tr><td>Import shows no valid rows</td><td>Phone column not mapped, or numbers are not Ghana mobiles (02x or 05x). Try CSV instead of Excel.</td></tr>
+<tr><td>Install button missing</td><td>Needs the Vercel address (HTTPS). On iPhone use Share, Add to Home Screen.</td></tr>
+<tr><td>App looks old after an update</td><td>Close and reopen it once.</td></tr></table></div></details>
+
+<details><summary><span class="n">F</span>What I still need from you<span class="st"></span></summary><div class="body">
+<p>Nothing blocks the build. These are the things only you can provide to finish and verify everything:</p>
+<ol><li><b>Your admin email</b> (for step 2). The setup page fills it into the SQL for you.</li>
+<li><b>Confirmation that this Supabase project can be wiped</b>, or a new project's address and publishable key if other sites use this one.</li>
+<li><b>Your Vercel address</b> once deployed. I can then pre-fill redirect and origin settings in the guide.</li>
+<li><b>Your Arkesel API key</b>: into the Supabase secret only. Do not send it to me.</li>
+<li><b>Your approved Sender ID</b> and whether Arkesel has confirmed it.</li>
+<li><b>Your price per segment</b> and whether your balance is in credits or cedis.</li>
+<li><b>Arkesel's balance and delivery-status API pages</b> (text from developers.arkesel.com) so I can confirm the two unverified addresses.</li>
+<li><b>Any error message or screenshot</b> from steps 1 to 9. The live checks show exactly where it stops.</li></ol></div></details>
+
+<footer>LOLA setup guide. No secrets are stored on this page.</footer>
+</main>
+
+<script>
+let URL_ = (localStorage.getItem("lola_url") || "https://pqwqmgpmcjntokzzcuqb.supabase.co");
+let KEY = (localStorage.getItem("lola_key") || "sb_publishable_IlYqERgV4cJlCa--IAKd-A_Co3V3Yor");
+let REF = new URL(URL_).hostname.split('.')[0]; let H = {};
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+function applyProject() { REF = new URL(URL_).hostname.split('.')[0]; H = { apikey: KEY, 'Content-Type': 'application/json' }; $('#dUrl').textContent = URL_; $('#dRef').textContent = REF; $('#dKey').textContent = KEY; $('#nu').value = URL_; $('#nk').value = KEY; $$('[data-sb]').forEach(a => a.href = `https://supabase.com/dashboard/project/${REF}/${a.dataset.sb}`); }
+$('#pjsave').onclick = () => { const u = $('#nu').value.trim().replace(/\/$/, ''), k = $('#nk').value.trim(); if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u) || k.length < 20 || /service_role|sb_secret/.test(k)) return alert('Enter the project URL (https://xxxx.supabase.co) and the PUBLISHABLE key. Never a secret or service_role key.'); URL_ = u; KEY = k; localStorage.setItem('lola_url', u); localStorage.setItem('lola_key', k); applyProject(); alert('Saved on this device. Note: the app itself (index.html) must also be rebuilt with the new address. Send it to Claude or edit the two lines at the top of index.html.'); };
+applyProject();
+
+/* ---- progress (only tick-box state is saved, nothing sensitive) ---- */
+const store = { get() { try { return JSON.parse(localStorage.getItem('lola_setup') || '{}'); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem('lola_setup', JSON.stringify(v)); } catch (e) {} } };
+function paint() {
+  const s = store.get(); let n = 0;
+  $$('[data-step]').forEach(c => { c.checked = !!s[c.dataset.step]; if (c.checked) n++; const d = c.closest('details'); $('.st', d).textContent = c.checked ? 'Done' : ''; $('.st', d).classList.toggle('done', c.checked); });
+  $('#pbar').style.width = Math.round(n / 10 * 100) + '%'; $('#ptxt').textContent = `${n} of 10 steps done`;
+}
+$$('[data-step]').forEach(c => c.onchange = () => { const s = store.get(); s[c.dataset.step] = c.checked; store.set(s); paint(); });
+$$('.tk').forEach((c, i) => { c.checked = !!store.get()['t' + i]; c.onchange = () => { const s = store.get(); s['t' + i] = c.checked; store.set(s); }; });
+paint();
+
+/* ---- helpers ---- */
+const ICON = { ok: '✅', bad: '❌', warn: '⚠️', wait: '⏳' };
+function show(ul, items) { ul.innerHTML = items.map(i => `<li><span>${ICON[i.s]}</span><div>${i.t}${i.d ? `<small>${i.d}</small>` : ''}</div></li>`).join(''); }
+async function call(path, opt = {}) {
+  try { const r = await fetch(URL_ + path, { ...opt, headers: { ...H, ...(opt.headers || {}) } }); let j = null; const t = await r.text(); try { j = JSON.parse(t); } catch (e) {} return { status: r.status, json: j, text: t }; }
+  catch (e) { return { status: 0, error: e.message }; }
+}
+async function copy(text, msgEl, okMsg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (x) {} t.remove(); }
+  msgEl.innerHTML = `<div class="good">${okMsg}</div>`;
+}
+async function getText(path, msgEl) {
+  try { const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return await r.text(); }
+  catch (e) { msgEl.innerHTML = `<div class="bad">Could not load <code>${path}</code>. Open this page from your Vercel address (not from a downloaded file) after uploading the <code>supabase</code> folder to GitHub. Or open that file from the zip and copy it by hand.</div>`; return null; }
+}
+
+/* ---- step 1 ---- */
+$('#b1').onclick = async () => {
+  const ul = $('#r1'); show(ul, [{ s: 'wait', t: 'Checking…' }]);
+  const r = await call('/auth/v1/settings'); const out = [];
+  if (r.status === 0) out.push({ s: 'bad', t: 'Cannot reach your project', d: 'Check your internet. If this keeps failing, the project may be paused: open the Supabase dashboard and restore it.' });
+  else if (r.status === 200) {
+    out.push({ s: 'ok', t: 'Project is reachable and the key is accepted' });
+    out.push(r.json?.external?.email ? { s: 'ok', t: 'Email sign-in is enabled' } : { s: 'bad', t: 'Email sign-in is off', d: 'Authentication, Sign In / Providers: turn Email on.' });
+  } else if (r.status === 401 || r.status === 403) out.push({ s: 'bad', t: 'The key was rejected', d: 'Copy the publishable key again from Project Settings, API Keys.' });
+  else out.push({ s: 'warn', t: 'Unexpected answer (' + r.status + ')', d: (r.text || '').slice(0, 160) });
+  show(ul, out);
+};
+
+/* ---- step 2: SQL generator ---- */
+let sqlText = null;
+async function makeSql(msg) {
+  const email = $('#adm').value.trim().toLowerCase();
+  if (!/^[^@\s'";]+@[^@\s'";]+\.[^@\s'";]+$/.test(email)) { msg.innerHTML = '<div class="bad">Enter your admin email first.</div>'; return null; }
+  if (!$('#wipe').checked) { msg.innerHTML = '<div class="bad">Tick the box confirming you understand the wipe. If other sites use this project, create a new Supabase project first.</div>'; return null; }
+  if (!sqlText) { sqlText = await getText('supabase/LOLA_SETUP.sql', msg); if (!sqlText) return null; }
+  let s = sqlText;
+  s = s.replace(/'https:\/\/[a-z0-9]+\.supabase\.co'::text(\s+)as project_url/, `'${URL_}'::text$1as project_url`);
+  s = s.replace("'PUT_YOUR_ADMIN_EMAIL_HERE'::text", `'${email}'::text`).replace("'TYPE_WIPE_TO_CONFIRM'::text", "'WIPE'::text");
+  if ($('#dau').checked) s = s.replace(/false(\s+)as delete_auth_users/, 'true$1as delete_auth_users');
+  if (!s.includes(`'${email}'::text`) || !s.includes("'WIPE'::text")) { msg.innerHTML = '<div class="bad">The SQL file looks different from expected. Re-download it from the zip.</div>'; return null; }
+  return s;
+}
+$('#bcopy').onclick = async () => { const m = $('#sqlmsg'), s = await makeSql(m); if (s) copy(s, m, `Copied (${s.split('\n').length} lines). Now paste it into the Supabase SQL Editor and press Run.`); };
+$('#bdl').onclick = async () => { const m = $('#sqlmsg'), s = await makeSql(m); if (!s) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/plain' })); a.download = 'LOLA_SETUP_ready.sql'; a.click(); m.innerHTML = '<div class="good">Downloaded. Open it, copy all, paste into the SQL Editor.</div>'; };
+$('#bprev').onclick = async () => { const m = $('#sqlmsg'), s = await makeSql(m); if (!s) return; const b = $('#sqlbox'); b.value = s; b.hidden = !b.hidden; };
+
+const TABLES = ['admin_profiles', 'contacts', 'custom_field_definitions', 'contact_groups', 'contact_group_members', 'smart_segments', 'contact_import_history', 'message_templates', 'sms_provider_settings', 'campaigns', 'messages', 'delivery_reports', 'credit_transactions', 'notifications', 'audit_logs', 'system_secrets'];
+const FUNCS = { dashboard_stats: { p_from: '2020-01-01', p_to: '2020-01-02' }, analytics_extra: { p_from: '2020-01-01', p_to: '2020-01-02' }, contact_facets: {}, bulk_tags: { p_ids: [], p_add: [], p_remove: [] }, bulk_set_consent: { p_ids: [], p_status: 'granted', p_note: null }, claim_messages: { p_campaign: '00000000-0000-0000-0000-000000000000', p_limit: 1 }, refresh_campaign: { p_id: '00000000-0000-0000-0000-000000000000' }, claim_due_campaigns: { max_n: 1 } };
+$('#b2').onclick = async () => {
+  const ul = $('#r2'); show(ul, [{ s: 'wait', t: 'Checking tables and functions…' }]);
+  const miss = [], open = [];
+  await Promise.all(TABLES.map(async t => { const r = await call(`/rest/v1/${t}?select=*&limit=1`); if (r.json?.code === 'PGRST205' || r.status === 404) miss.push(t); else if (r.status === 200 && Array.isArray(r.json)) open.push(t); }));
+  const fm = [];
+  await Promise.all(Object.entries(FUNCS).map(async ([f, a]) => { const r = await call(`/rest/v1/rpc/${f}`, { method: 'POST', body: JSON.stringify(a) }); if (r.json?.code === 'PGRST202' || r.status === 404) fm.push(f); else if (r.status === 200 && f !== 'contact_facets') open.push(f + '()'); }));
+  const out = [];
+  out.push(miss.length ? { s: 'bad', t: `${miss.length} table(s) missing: ${miss.join(', ')}`, d: 'Run the SQL from step 2 (it installs everything at once).' } : { s: 'ok', t: `All ${TABLES.length} tables exist` });
+  out.push(fm.length ? { s: 'bad', t: `Function(s) missing: ${fm.join(', ')}`, d: 'Run the SQL from step 2 again.' } : { s: 'ok', t: 'All database functions exist' });
+  out.push(open.length ? { s: 'bad', t: 'SECURITY PROBLEM: these are readable without logging in: ' + open.join(', '), d: 'Run the SQL from step 2 again. It locks everything down.' } : (!miss.length && !fm.length ? { s: 'ok', t: 'Security: anonymous visitors are blocked from every table and function' } : { s: 'warn', t: 'Security could not be fully confirmed yet' }));
+  show(ul, out);
+};
+
+/* ---- step 3 ---- */
+$('#b3').onclick = async () => {
+  const ul = $('#r3'); const r = await call('/auth/v1/settings');
+  if (r.status !== 200) return show(ul, [{ s: 'bad', t: 'Could not read auth settings', d: 'Run step 1 first.' }]);
+  show(ul, [r.json.disable_signup ? { s: 'ok', t: 'Public sign-ups are OFF. Your app is private.' } : { s: 'bad', t: 'Public sign-ups are still ON', d: 'Authentication, Sign In / Providers: turn off "Allow new users to sign up". Until then, strangers could create logins (they still could not read your data, but turn it off).' }]);
+};
+
+/* ---- step 4 ---- */
+$('#bfn').onclick = async () => { const m = $('#fnmsg'); const t = await getText('supabase/functions/lola-api/index.ts', m); if (t) { $('#fnbox').value = t; copy(t, m, `Copied (${t.split('\n').length} lines). Paste it into the function editor.`); } };
+$('#bfnp').onclick = async () => { const m = $('#fnmsg'); const t = await getText('supabase/functions/lola-api/index.ts', m); if (t) { const b = $('#fnbox'); b.value = t; b.hidden = !b.hidden; } };
+$('#b4').onclick = async () => {
+  const ul = $('#r4'); show(ul, [{ s: 'wait', t: 'Calling the function…' }]);
+  const r = await call('/functions/v1/lola-api', { method: 'POST', body: JSON.stringify({ action: 'ping' }) });
+  if (r.status === 0) return show(ul, [{ s: 'bad', t: 'Network error', d: r.error }]);
+  if (r.status === 404) return show(ul, [{ s: 'bad', t: 'Function not found', d: 'Deploy a function named exactly lola-api (step 4).' }]);
+  if (r.json && typeof r.json.error === 'string') return show(ul, [{ s: 'ok', t: 'Function is deployed and running' }, { s: 'ok', t: 'Verify JWT is off (it answered with its own login check)', d: 'It replied: ' + r.json.error }]);
+  if (r.json && /jwt|authorization/i.test(r.json.message || '')) return show(ul, [{ s: 'ok', t: 'Function exists' }, { s: 'bad', t: 'Verify JWT is still ON', d: 'Open the function settings and turn "Verify JWT" off, then save and re-check.' }]);
+  show(ul, [{ s: 'warn', t: 'Unexpected answer (' + r.status + ')', d: (r.text || '').slice(0, 200) }]);
+};
+
+/* ---- step 8: full test ---- */
+$('#b8').onclick = async () => {
+  const ul = $('#r8'); const email = $('#te').value.trim(), pw = $('#tp').value; const out = [];
+  if (!email || !pw) return show(ul, [{ s: 'bad', t: 'Enter your admin email and password' }]);
+  show(ul, [{ s: 'wait', t: 'Signing in…' }]);
+  const a = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pw }) });
+  $('#tp').value = '';
+  if (a.status !== 200 || !a.json?.access_token) { out.push({ s: 'bad', t: 'Sign-in failed', d: (a.json?.msg || a.json?.error_description || 'Check the email and password. Did you create the user in step 3?') }); return show(ul, out); }
+  out.push({ s: 'ok', t: 'Signed in' }); const tok = { Authorization: 'Bearer ' + a.json.access_token };
+  const p = await call('/rest/v1/admin_profiles?select=id', { headers: tok });
+  out.push(Array.isArray(p.json) && p.json.length === 1 ? { s: 'ok', t: 'This login is the LOLA admin' } : { s: 'bad', t: 'This login is NOT linked as admin', d: 'The email must exactly match the admin email used in the SQL. Create the user with that email, or run the SQL again.' });
+  const c = await call('/rest/v1/contacts?select=id&limit=1', { headers: tok });
+  out.push(c.status === 200 ? { s: 'ok', t: 'Database access works for the admin' } : { s: 'bad', t: 'Admin cannot read the database', d: (c.json?.message || '') });
+  const f = await call('/functions/v1/lola-api', { method: 'POST', headers: tok, body: JSON.stringify({ action: 'balance' }) });
+  if (f.status === 200 && f.json) out.push(f.json.available ? { s: 'ok', t: 'Arkesel connected. Balance: ' + f.json.balance + (f.json.unit === 'ghs' ? ' GHS' : ' credits') } : { s: 'warn', t: 'Arkesel answered but gave no balance', d: 'The balance address may differ from Arkesel docs (step 7).' });
+  else if (f.json?.error) out.push({ s: /ARKESEL_API_KEY/.test(f.json.error) ? 'warn' : 'bad', t: 'Backend says: ' + f.json.error, d: /ARKESEL_API_KEY/.test(f.json.error) ? 'Add the ARKESEL_API_KEY secret (step 4) and redeploy the function.' : /Provider|reach/i.test(f.json.error) ? 'Check your Arkesel key and the balance address (step 7).' : '' });
+  else out.push({ s: 'bad', t: 'Function did not respond properly (' + f.status + ')', d: 'Run the step 4 check.' });
+  show(ul, out);
+};
+
+/* ---- troubleshooting filter ---- */
+$('#tsf').oninput = e => { const q = e.target.value.toLowerCase(); $$('#tst tr').forEach((r, i) => { if (i) r.hidden = q && !r.textContent.toLowerCase().includes(q); }); };
+</script>
+</body>
+</html>

@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d1a7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LOLA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>LOLA</title>
+<style>
+:root{
+  --bg:#f6f3fd; --surface:#fff; --muted:#efebfb; --line:#e3dcf6;
+  --text:#1b1340; --text2:#62598a; --navy:#2d1a7a; --accent:#5b3fd6; --accent2:#b3a2f4;
+  --gold:#f2a900; --gold2:#ffc933;
+  --ok:#0f9d6b; --warn:#d98a00; --bad:#d64545;
+  --btn:#3a1fa6; --btn-text:#fff; --shadow:0 1px 2px rgba(45,26,122,.07),0 6px 18px rgba(45,26,122,.08);
+  --r:14px; color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0e0a22; --surface:#171033; --muted:#1f1743; --line:#2e2358;
+  --text:#ece8fb; --text2:#a49cc9; --navy:#c3b5ff; --accent:#8267f0; --accent2:#4b3a99;
+  --gold:#ffc933; --gold2:#ffd96b;
+  --btn:#6b4df0; --btn-text:#fff; --shadow:0 1px 2px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+h1{font-size:1.5rem;margin:0 0 .15rem;letter-spacing:-.02em}
+h2{font-size:1.05rem;margin:0}
+h3{margin:0 0 .4rem}
+.sub{color:var(--text2);margin:0 0 .5rem}
+.grow{flex:1}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.stack{display:flex;flex-direction:column;gap:.9rem}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* controls */
+label{display:flex;flex-direction:column;gap:.35rem;font-size:.85rem;font-weight:600;color:var(--text2)}
+input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.75rem .85rem;min-height:46px;width:100%}
+input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:10px;min-height:46px;padding:.6rem 1.1rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;text-decoration:none;transition:transform .12s,opacity .15s}
+.btn.primary{background:linear-gradient(135deg,var(--btn),var(--accent));color:var(--btn-text);box-shadow:0 4px 12px rgba(58,31,166,.28)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.sm{min-height:38px;padding:.35rem .9rem;font-size:.9rem}
+.btn:active{transform:scale(.98)} .btn[disabled]{opacity:.55;cursor:wait}
+.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:.3rem;min-height:40px}
+.icon-btn{background:none;border:0;color:var(--text);width:44px;height:44px;border-radius:10px;display:inline-grid;place-items:center;cursor:pointer;position:relative;text-decoration:none}
+.icon-btn:hover{background:var(--muted)}
+.badge{position:absolute;top:5px;right:4px;background:var(--bad);color:#fff;border-radius:999px;font-size:.68rem;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
+
+/* auth */
+.auth{min-height:100dvh;display:grid;place-items:center;padding:1.2rem;background:linear-gradient(160deg,#1c0f55 0%,#3a1fa6 55%,#6a45e6 100%)}
+.auth-card{width:100%;max-width:400px;background:var(--surface);border-radius:20px;padding:1.6rem;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:rise .35s ease both}
+.brand{display:flex;align-items:center;gap:.55rem;font-weight:800;letter-spacing:.08em;color:var(--navy);margin-bottom:1rem}
+.logo{width:32px;height:32px;border-radius:9px;object-fit:cover;display:block;flex:none}
+.auth-card .brand{flex-direction:column;gap:.5rem;font-size:1.1rem;margin-bottom:1.2rem}.auth-card .logo{width:72px;height:72px;border-radius:18px;box-shadow:0 8px 20px rgba(60,30,150,.3)}
+.msg{border-radius:10px;padding:.65rem .8rem;margin:0 0 1rem;font-size:.9rem}
+.msg.err{background:#fde8e8;color:#9b1c1c} .msg.ok{background:#e3f6ee;color:#0b6b48} .msg.info{background:var(--muted);color:var(--text)}
+
+/* shell */
+.shell{display:grid;grid-template-columns:1fr;min-height:100dvh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:270px;background:var(--surface);border-right:1px solid var(--line);padding:1rem .8rem;padding-top:calc(1rem + env(safe-area-inset-top));overflow-y:auto;transform:translateX(-102%);transition:transform .22s ease;z-index:40}
+.sidebar.open{transform:none;box-shadow:var(--shadow)}
+.sidebar .brand{padding:.2rem .5rem;margin-bottom:.8rem}
+.scrim{position:fixed;inset:0;background:rgba(5,12,30,.5);z-index:30}
+.nav-a{display:flex;align-items:center;gap:.75rem;padding:.7rem .75rem;border-radius:10px;color:var(--text2);text-decoration:none;font-weight:600;min-height:46px}
+.nav-a:hover{background:var(--muted);color:var(--text)}
+.nav-a.active{background:var(--muted);color:var(--navy);box-shadow:inset 3px 0 0 var(--gold)}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.3rem;padding:.4rem .7rem;padding-top:calc(.4rem + env(safe-area-inset-top));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .brand{margin:0}
+.view{padding:1rem;padding-bottom:calc(96px + env(safe-area-inset-bottom));max-width:1200px;width:100%;margin:0 auto;animation:rise .25s ease both}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;color:var(--text2);font-size:.7rem;font-weight:600;text-decoration:none;background:none;border:0;font-family:inherit;cursor:pointer}
+.bn.active{color:var(--accent);box-shadow:inset 0 3px 0 var(--gold)}
+.only-mobile{display:inline-grid} .only-mobile.brand{display:flex}
+@media(min-width:900px){
+  .shell{grid-template-columns:270px 1fr}
+  .sidebar{transform:none;z-index:10} .main{grid-column:2}
+  .scrim,.bottom-nav,.only-mobile,.only-mobile.brand{display:none!important}
+  .view{padding:1.6rem;padding-bottom:2rem}
+  .topbar{padding-top:.4rem}
+}
+@media(max-width:520px){.hide-xs{display:none!important}}
+
+/* content */
+.page-head{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:space-between;align-items:flex-end;margin-bottom:1rem}
+.pills{display:flex;gap:.4rem;flex-wrap:wrap}
+.pill{font:inherit;font-size:.85rem;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--text2);border-radius:999px;padding:.4rem .85rem;min-height:38px;cursor:pointer}
+.pill.on{background:var(--btn);border-color:var(--gold);color:var(--btn-text);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 45%,transparent)}
+.custom{display:flex;gap:.5rem;margin:-.4rem 0 1rem;flex-wrap:wrap}
+.custom input{max-width:180px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7rem;margin-bottom:1rem}
+@media(min-width:700px){.cards{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){.cards{grid-template-columns:repeat(6,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:1rem}
+.stat .lab{font-size:.78rem;color:var(--text2);font-weight:600;display:flex;gap:.4rem;align-items:center}
+.stat .num{font-size:1.65rem;font-weight:800;letter-spacing:-.02em;margin-top:.2rem;color:var(--navy)}
+.stat{border-top:3px solid var(--gold)}
+.stat .foot{font-size:.75rem;color:var(--text2)}
+.grid2{display:grid;gap:.8rem;grid-template-columns:1fr;margin-bottom:.8rem}
+@media(min-width:900px){.grid2{grid-template-columns:2fr 1fr}.grid2.even{grid-template-columns:1fr 1fr}}
+.chart-box{position:relative;height:230px;margin-top:.7rem}
+.kpis{display:flex;gap:1.4rem;flex-wrap:wrap;margin:.6rem 0 0}
+.kpis b{display:block;font-size:1.2rem;color:var(--navy)} .kpis span{font-size:.78rem;color:var(--text2)}
+.empty{text-align:center;color:var(--text2);padding:2rem 1rem}
+.empty .i{width:34px;height:34px;opacity:.6;margin-bottom:.4rem}
+.list{list-style:none;margin:.6rem 0 0;padding:0}
+.list li{padding:.65rem 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:1rem;font-size:.9rem}
+.list li:first-child{border-top:0} .list small{color:var(--text2);white-space:nowrap}
+.skel{background:linear-gradient(90deg,var(--muted),var(--line),var(--muted));background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px;height:1.6rem;margin-top:.4rem}
+
+/* feedback */
+.toasts{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:.5rem;z-index:60;pointer-events:none;padding:0 1rem}
+@media(min-width:900px){.toasts{bottom:1.5rem;align-items:flex-end}}
+.toast{pointer-events:auto;background:var(--navy);color:var(--surface);padding:.7rem 1rem;border-radius:10px;box-shadow:var(--shadow);max-width:420px;animation:rise .2s ease both}
+:root[data-theme="dark"] .toast{background:#223052;color:var(--text)}
+.toast.err{background:var(--bad);color:#fff} .toast.ok{background:var(--ok);color:#fff}
+.dlg{border:0;border-radius:16px;padding:1.3rem;max-width:380px;width:calc(100% - 2rem);background:var(--surface);color:var(--text);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dlg::backdrop{background:rgba(5,12,30,.55)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- Phase 3 ---- */
+.filters{display:grid;gap:.6rem;margin-bottom:.8rem}
+.searchbox{position:relative}.searchbox svg{position:absolute;left:12px;top:13px;color:var(--text2);pointer-events:none}.searchbox input{padding-left:40px}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+@media(min-width:900px){.fgrid{grid-template-columns:repeat(5,1fr) auto}}
+.fgrid2{display:grid;gap:.7rem;grid-template-columns:1fr}@media(min-width:560px){.fgrid2{grid-template-columns:1fr 1fr}}
+.bulk{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:15;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:.6rem .8rem;margin-bottom:.8rem;box-shadow:var(--shadow)}
+.list-card{padding:0;overflow:hidden}
+.crow{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;padding:.75rem 1rem;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}.crow.head{font-size:.82rem;color:var(--text2);background:var(--muted);flex-direction:row;font-weight:600}
+.crow input[type=checkbox],.check input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--accent)}
+.cmain{background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0;padding:0}
+.cmain b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmain span{color:var(--text2);font-size:.85rem}
+.chips{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.3rem}
+.chip{display:inline-block;font-size:.72rem;font-weight:600;background:var(--muted);border-radius:999px;padding:.12rem .55rem;color:var(--text2);white-space:nowrap}
+.chip.granted{background:#e3f6ee;color:#0b6b48}.chip.withdrawn{background:#fde8e8;color:#9b1c1c}.chip.pending,.chip.unknown{background:#fff4de;color:#8a5a00}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:.8rem;gap:.5rem}
+.dlg.wide{max-width:580px;max-height:92dvh;overflow-y:auto}
+.check{flex-direction:row;align-items:center;gap:.6rem;font-weight:500}
+.kvs{margin-top:.8rem}.kv{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.9rem}.kv span{color:var(--text2)}.kv b{text-align:right;font-weight:600;word-break:break-word}
+.gcards{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.gcard{text-align:left;font:inherit;color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:.2rem}
+.gcard b{font-size:1rem}.gcard span{color:var(--text2);font-size:.85rem}.gcard .ok{color:var(--ok);font-weight:600}.gcard small{color:var(--text2);margin-top:.3rem}
+.cond{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;padding:.6rem;border:1px solid var(--line);border-radius:10px}
+.cond input,.cond button{grid-column:1/-1}
+:root[data-theme="dark"] .chip.granted{background:#0f3d2e;color:#7fe0b5}
+:root[data-theme="dark"] .chip.withdrawn{background:#4a1d1d;color:#f3a3a3}
+:root[data-theme="dark"] .chip.pending,:root[data-theme="dark"] .chip.unknown{background:#44350f;color:#f2cf7a}
+:root[data-theme="dark"] .msg.err{background:#4a1d1d;color:#f3a3a3}
+:root[data-theme="dark"] .msg.ok{background:#0f3d2e;color:#7fe0b5}
+
+/* ---- Phase 4-9 ---- */
+.offbar{position:fixed;left:0;right:0;top:0;z-index:70;background:var(--warn);color:#1b1200;text-align:center;font-weight:600;padding:.45rem .8rem;padding-top:calc(.45rem + env(safe-area-inset-top));font-size:.88rem}
+.offbar.ok{background:var(--ok);color:#fff}
+textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.75rem .85rem;width:100%;min-height:150px;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+.ph{display:flex;gap:.35rem;flex-wrap:wrap}.ph button{font:inherit;font-size:.78rem;border:1px solid var(--line);background:var(--muted);color:var(--text);border-radius:999px;padding:.25rem .6rem;cursor:pointer;min-height:32px}
+.counter{display:flex;gap:1rem;flex-wrap:wrap;font-size:.85rem;color:var(--text2)}.counter b{color:var(--text)}
+.warn{background:#fff4de;color:#8a5a00;border-radius:10px;padding:.6rem .8rem;font-size:.88rem}
+.bad{background:#fde8e8;color:#9b1c1c;border-radius:10px;padding:.6rem .8rem;font-size:.88rem}
+:root[data-theme="dark"] .warn{background:#44350f;color:#f2cf7a}:root[data-theme="dark"] .bad{background:#4a1d1d;color:#f3a3a3}
+.sticky{position:sticky;top:70px;align-self:start}
+.prev{border:1px solid var(--line);border-radius:12px;padding:.7rem .8rem;background:var(--muted);margin-top:.6rem;white-space:pre-wrap;word-break:break-word;font-size:.92rem}
+.prev small{display:block;color:var(--text2);margin-top:.35rem;white-space:normal}
+.bar{height:10px;border-radius:99px;background:var(--muted);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));transition:width .3s}
+.chip.draft,.chip.cancelled,.chip.queued,.chip.skipped{background:var(--muted)}
+.chip.scheduled,.chip.sending,.chip.submitting{background:#ece6ff;color:#4a2fc0}.chip.paused,.chip.uncertain,.chip.pending,.chip.unknown{background:#fff4de;color:#8a5a00}
+.chip.submitted{background:#ece6ff;color:#4a2fc0}.chip.delivered,.chip.partially_delivered{background:#e3f6ee;color:#0b6b48}.chip.failed{background:#fde8e8;color:#9b1c1c}
+:root[data-theme="dark"] .chip.scheduled,:root[data-theme="dark"] .chip.sending,:root[data-theme="dark"] .chip.submitted{background:#2a2060;color:#cbbcff}
+.item{display:grid;gap:.25rem;padding:.8rem 1rem;border-top:1px solid var(--line);text-decoration:none;color:inherit}.item:first-child{border-top:0}
+.item.unread{background:color-mix(in srgb,var(--accent) 8%,transparent);box-shadow:inset 3px 0 0 var(--gold)}
+.item .top{display:flex;justify-content:space-between;gap:.6rem;align-items:center}.item small{color:var(--text2)}
+.mono{font-variant-numeric:tabular-nums}
+.sres{max-height:60dvh;overflow:auto}
+
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<main id="auth" class="auth">
+  <div class="auth-card">
+    <div class="brand"><img class="logo" src="logo-96.png" alt="LOLA logo" width="32" height="32"><span>LOLA</span></div>
+    <p id="authMsg" class="msg" hidden></p>
+
+    <form id="loginForm" class="stack" novalidate>
+      <h1>Sign in</h1>
+      <p class="sub">Private campaign messaging platform</p>
+      <label>Email<input id="liEmail" type="email" autocomplete="username" required></label>
+      <label>Password<input id="liPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" id="liBtn" type="submit">Sign in</button>
+      <button class="link" type="button" data-auth="forgot">Forgot password?</button>
+    </form>
+
+    <form id="forgotForm" class="stack" hidden novalidate>
+      <h1>Reset password</h1>
+      <p class="sub">We'll email you a secure reset link.</p>
+      <label>Email<input id="fgEmail" type="email" autocomplete="username" required></label>
+      <button class="btn primary" id="fgBtn" type="submit">Send reset link</button>
+      <button class="link" type="button" data-auth="login">Back to sign in</button>
+    </form>
+
+    <form id="recoverForm" class="stack" hidden novalidate>
+      <h1>Choose a new password</h1>
+      <p class="sub">At least 10 characters.</p>
+      <label>New password<input id="rcPass" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label>Confirm password<input id="rcPass2" type="password" autocomplete="new-password" minlength="10" required></label>
+      <button class="btn primary" id="rcBtn" type="submit">Save password</button>
+    </form>
+  </div>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="app" class="shell" hidden>
+  <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+    <div class="brand"><img class="logo" src="logo-96.png" alt="LOLA logo" width="32" height="32"><span>LOLA</span></div>
+    <nav id="sideNav"></nav>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn only-mobile" aria-label="Open menu"></button>
+      <div class="brand only-mobile"><img class="logo" src="logo-96.png" alt="LOLA logo" width="32" height="32"><span>LOLA</span></div>
+      <div class="grow"></div>
+      <button id="searchBtn" class="icon-btn" aria-label="Search"></button>
+      <a href="#/composer" class="btn primary sm hide-xs" id="quickCompose"></a>
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle dark mode"></button>
+      <a href="#/notifications" class="icon-btn bell" aria-label="Notifications" id="bellBtn"><span id="bellCount" class="badge" hidden>0</span></a>
+      <button id="logoutBtn" class="icon-btn" aria-label="Sign out"></button>
+    </header>
+    <section id="view" class="view" tabindex="-1"></section>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav" aria-label="Quick navigation"></nav>
+</div>
+
+<dialog id="formDlg" class="dlg wide"><div id="formBody"></div></dialog>
+<div id="offlineBar" class="offbar" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<dialog id="confirmDlg" class="dlg">
+  <form method="dialog">
+    <h3 id="cdTitle">Are you sure?</h3>
+    <p id="cdBody"></p>
+    <div class="row end">
+      <button class="btn ghost" value="no">Cancel</button>
+      <button class="btn primary" value="yes" id="cdYes">Confirm</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* ===== Your Supabase project (already filled in). The publishable key is safe to be public. ===== */
+window.LOLA_CONFIG = {
+  SUPABASE_URL: "https://pqwqmgpmcjntokzzcuqb.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_IlYqERgV4cJlCa--IAKd-A_Co3V3Yor",
+  IDLE_TIMEOUT_MINUTES: 15
+};
+/* NEVER paste a secret key, the service_role key, or the Arkesel key here. */
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(() => {
+'use strict';
+const cfg = window.LOLA_CONFIG || {};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-GH');
+
+/* ---------- icons ---------- */
+const P = {
+  dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+  send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  check:'<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m22 4-10 10-3-3"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+  wallet:'<rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/>',
+  chart:'<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+
+/* ---------- routes ---------- */
+const ROUTES = [
+  {id:'dashboard',label:'Dashboard',icon:'dashboard'},
+  {id:'contacts',label:'Contacts',icon:'users',phase:3},
+  {id:'groups',label:'Contact Groups',icon:'folder',phase:3},
+  {id:'campaigns',label:'Campaigns',icon:'send',phase:6},
+  {id:'composer',label:'SMS Composer',icon:'edit',phase:4},
+  {id:'scheduled',label:'Scheduled Messages',icon:'clock',phase:6},
+  {id:'reports',label:'Delivery Reports',icon:'check',phase:7},
+  {id:'templates',label:'Message Templates',icon:'file',phase:4},
+  {id:'credits',label:'Credit Management',icon:'wallet',phase:7},
+  {id:'analytics',label:'Analytics',icon:'chart',phase:7},
+  {id:'notifications',label:'Notifications',icon:'bell',phase:8},
+  {id:'audit',label:'Audit Logs',icon:'shield',phase:8},
+  {id:'settings',label:'Settings',icon:'gear'}
+];
+const BOTTOM = ['dashboard','contacts','composer','campaigns'];
+
+/* ---------- toast / confirm ---------- */
+function toast(msg, type = '') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4200);
+}
+function confirmDialog(title, body, yes = 'Confirm') {
+  return new Promise(res => {
+    const d = $('#confirmDlg');
+    d.returnValue = ''; $('#cdTitle').textContent = title; $('#cdBody').textContent = body; $('#cdYes').textContent = yes;
+    d.onclose = () => res(d.returnValue === 'yes');
+    d.showModal();
+  });
+}
+window.LOLA = { toast, confirmDialog, esc, fmt, ic, views: {} };
+
+/* ---------- theme ---------- */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('lola_theme', t); } catch (e) {}
+  const b = $('#themeBtn'); if (b) b.innerHTML = ic(t === 'dark' ? 'sun' : 'moon');
+  const meta = $('meta[name=theme-color]'); if (meta) meta.content = t === 'dark' ? '#0e0a22' : '#2d1a7a';
+}
+(function initTheme() {
+  let t; try { t = localStorage.getItem('lola_theme'); } catch (e) {}
+  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+
+/* ---------- supabase ---------- */
+const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.startsWith('PASTE') && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.startsWith('PASTE');
+const sb = configured ? supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+}) : null;
+window.LOLA.sb = sb;
+window.LOLA.audit = (action, record_type, record_id, details) =>
+  sb.from('audit_logs').insert({ action, record_type, record_id: record_id ? String(record_id) : null, details: details || null }).then(() => {});
+window.LOLA.notify = (type, title, body, link, dedupe) => {
+  const row = { type, title, body: body || null, link: link || null, dedupe_key: dedupe || null };
+  const q = dedupe ? sb.from('notifications').upsert(row, { onConflict: 'dedupe_key', ignoreDuplicates: true }) : sb.from('notifications').insert(row);
+  return q.then(() => refreshBell());
+};
+window.LOLA.params = new URLSearchParams();
+
+/* ---------- auth UI ---------- */
+function showAuth(view) {
+  $('#app').hidden = true; $('#auth').hidden = false;
+  for (const f of ['login','forgot','recover']) $('#' + f + 'Form').hidden = f !== view;
+}
+function authMsg(text, type = 'info') {
+  const m = $('#authMsg');
+  if (!text) { m.hidden = true; return; }
+  m.hidden = false; m.className = 'msg ' + type; m.textContent = text;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-auth]'); if (b) { authMsg(''); showAuth(b.dataset.auth); }
+});
+
+let fails = 0, lockUntil = 0;
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); authMsg('');
+  if (Date.now() < lockUntil) return authMsg('Too many attempts. Wait a minute and try again.', 'err');
+  const email = $('#liEmail').value.trim(), pass = $('#liPass').value;
+  if (!email || !pass) return authMsg('Enter your email and password.', 'err');
+  const btn = $('#liBtn'); btn.disabled = true; btn.textContent = 'Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign in';
+  if (error) {
+    if (++fails >= 5) { lockUntil = Date.now() + 60000; fails = 0; }
+    return authMsg('Incorrect email or password.', 'err');
+  }
+  fails = 0; $('#liPass').value = '';
+  await enterApp(data.session, true);
+});
+
+$('#forgotForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#fgEmail').value.trim();
+  if (!email) return authMsg('Enter your email.', 'err');
+  const btn = $('#fgBtn'); btn.disabled = true;
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  btn.disabled = false;
+  // Same message either way, so the form never reveals which emails exist.
+  authMsg('If that email belongs to the admin account, a reset link is on its way.', 'ok');
+});
+
+$('#recoverForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('#rcPass').value, b = $('#rcPass2').value;
+  if (a.length < 10) return authMsg('Use at least 10 characters.', 'err');
+  if (a !== b) return authMsg('Passwords do not match.', 'err');
+  const { error } = await sb.auth.updateUser({ password: a });
+  if (error) return authMsg(error.message, 'err');
+  await sb.auth.signOut(); recovering = false;
+  history.replaceState(null, '', location.pathname);
+  showAuth('login'); authMsg('Password updated. Please sign in.', 'ok');
+});
+
+/* ---------- session / idle ---------- */
+let entered = false, recovering = false, idleTimer = null, lastActive = Date.now();
+async function enterApp(session, fresh) {
+  if (entered || !session) return;
+  const { data, error } = await sb.from('admin_profiles').select('id,display_name').eq('id', session.user.id).maybeSingle();
+  if (error || !data) {
+    await sb.auth.signOut(); showAuth('login');
+    return authMsg('This account is not authorised to use LOLA.', 'err');
+  }
+  entered = true; lastActive = Date.now();
+  authMsg('');
+  $('#auth').hidden = true; $('#app').hidden = false;
+  buildNav(); applyTheme(document.documentElement.dataset.theme);
+  $('#menuBtn').innerHTML = ic('menu'); $('#logoutBtn').innerHTML = ic('logout');
+  if (!$('#bellBtn svg')) $('#bellBtn').insertAdjacentHTML('afterbegin', ic('bell'));
+  $('#quickCompose').innerHTML = ic('plus') + ' New SMS';
+  if (fresh) sb.from('audit_logs').insert({ actor: session.user.id, action: 'login', record_type: 'session', details: { ua: navigator.userAgent.slice(0, 120) } }).then(() => {});
+  $('#searchBtn').innerHTML = ic('search'); $('#searchBtn').onclick = () => window.LOLA.openSearch && window.LOLA.openSearch();
+  startIdle(); route(); refreshBell();
+  if (!enterApp.poll) enterApp.poll = setInterval(() => entered && refreshBell(), 60000);
+  window.LOLA.afterLogin && window.LOLA.afterLogin();
+}
+function startIdle() {
+  const mins = Number(cfg.IDLE_TIMEOUT_MINUTES) || 15;
+  const bump = () => { lastActive = Date.now(); };
+  if (!startIdle.bound) { startIdle.bound = true; ['pointerdown','keydown','scroll','touchstart'].forEach(ev => addEventListener(ev, bump, { passive: true })); }
+  clearInterval(idleTimer);
+  idleTimer = setInterval(async () => {
+    if (entered && Date.now() - lastActive > mins * 60000) {
+      await sb.auth.signOut(); authMsg('You were signed out after inactivity.', 'info');
+    }
+  }, 20000);
+}
+async function doLogout() {
+  if (!await confirmDialog('Sign out?', 'You will need to sign in again to use LOLA.', 'Sign out')) return;
+  await sb.auth.signOut();
+}
+function leaveApp() {
+  entered = false; clearInterval(idleTimer);
+  try { Object.keys(localStorage).filter(k => k.startsWith('lola_snap')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  $('#view').innerHTML = ''; showAuth('login');
+}
+
+/* ---------- navigation ---------- */
+function buildNav() {
+  $('#sideNav').innerHTML = ROUTES.map(r => `<a class="nav-a" href="#/${r.id}" data-r="${r.id}">${ic(r.icon)}<span>${r.label}</span></a>`).join('');
+  $('#bottomNav').innerHTML = BOTTOM.map(id => {
+    const r = ROUTES.find(x => x.id === id);
+    return `<a class="bn" href="#/${id}" data-r="${id}">${ic(r.icon)}<span>${r.label.replace('SMS ', '')}</span></a>`;
+  }).join('') + `<button class="bn" id="moreBtn">${ic('more')}<span>More</span></button>`;
+  $('#moreBtn').onclick = () => toggleDrawer(true);
+}
+function toggleDrawer(open) {
+  $('#sidebar').classList.toggle('open', open); $('#scrim').hidden = !open;
+}
+$('#menuBtn').onclick = () => toggleDrawer(true);
+$('#scrim').onclick = () => toggleDrawer(false);
+$('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('#logoutBtn').onclick = doLogout;
+
+async function route() {
+  if (!entered) return;
+  const [id, qs] = (location.hash.replace('#/', '') || 'dashboard').split('?');
+  window.LOLA.params = new URLSearchParams(qs || '');
+  const r = ROUTES.find(x => x.id === id) || ROUTES[0];
+  document.querySelectorAll('[data-r]').forEach(a => a.classList.toggle('active', a.dataset.r === r.id));
+  toggleDrawer(false);
+  const v = $('#view'); v.innerHTML = '<div class="skel" style="height:120px"></div>';
+  v.onclick = null; v.onsubmit = null; v.oninput = null;
+  document.title = r.label + ' · LOLA';
+  try {
+    const fn = window.LOLA.views[r.id];
+    if (fn) await fn(v);
+    else v.innerHTML = `<div class="page-head"><div><h1>${r.label}</h1></div></div>
+      <div class="card empty">${ic(r.icon)}<h3>Not built yet</h3>
+      <p>${r.label} is scheduled for Phase ${r.phase}. Nothing here is simulated.</p></div>`;
+  } catch (err) {
+    console.error(err);
+    v.innerHTML = `<div class="card empty"><h3>Something went wrong</h3><p>${esc(err.message || 'Unknown error')}</p><button class="btn primary" onclick="location.reload()">Reload</button></div>`;
+  }
+  v.focus({ preventScroll: true }); scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+async function refreshBell() {
+  const { count } = await sb.from('notifications').select('id', { count: 'exact', head: true }).eq('is_read', false);
+  const b = $('#bellCount'); b.hidden = !count; b.textContent = count > 99 ? '99+' : count;
+}
+
+/* ---------- dashboard ---------- */
+let range = { key: '7' , from: null, to: null };
+let charts = [];
+function rangeBounds() {
+  // Ghana is UTC+0 year-round, so local days equal UTC days.
+  const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  if (range.key === 'custom' && range.from && range.to)
+    return [new Date(range.from + 'T00:00:00Z'), new Date(range.to + 'T23:59:59Z')];
+  const days = { today: 0, '7': 6, '30': 29, '90': 89 }[range.key] ?? 6;
+  return [new Date(today.getTime() - days * 864e5), new Date(Date.now())];
+}
+async function viewDashboard(v) {
+  const labels = [['today','Today'],['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days'],['custom','Custom']];
+  v.innerHTML = `
+  <div class="page-head"><div><h1>Dashboard</h1><p class="sub">Live figures from your database and provider.</p></div>
+    <div class="pills" id="pills">${labels.map(([k,l]) => `<button class="pill ${range.key === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="row" style="margin:-.2rem 0 1rem"><a class="btn primary sm" href="#/composer">${ic('plus')} New SMS</a><a class="btn ghost sm" href="#/contacts?new=1">Add contact</a><a class="btn ghost sm" href="#/contacts?import=1">Import contacts</a><a class="btn ghost sm" href="#/groups">New list</a><a class="btn ghost sm" href="#/campaigns">Campaigns</a></div>
+  <div class="custom" id="custom" ${range.key === 'custom' ? '' : 'hidden'}>
+    <input type="date" id="cFrom" value="${range.from || ''}" aria-label="From"><input type="date" id="cTo" value="${range.to || ''}" aria-label="To">
+    <button class="btn primary sm" id="cGo">Apply</button></div>
+  <div id="dash"><div class="cards">${'<div class="card"><div class="skel"></div><div class="skel"></div></div>'.repeat(6)}</div></div>`;
+  $('#pills').onclick = e => {
+    const k = e.target.dataset.k; if (!k) return;
+    range.key = k; if (k === 'custom') { $('#custom').hidden = false; document.querySelectorAll('.pill').forEach(p => p.classList.toggle('on', p.dataset.k === k)); }
+    else viewDashboard(v);
+  };
+  $('#cGo').onclick = () => {
+    const f = $('#cFrom').value, t = $('#cTo').value;
+    if (!f || !t || f > t) return toast('Pick a valid date range.', 'err');
+    range.from = f; range.to = t; viewDashboard(v);
+  };
+  if (range.key === 'custom' && !(range.from && range.to)) { $('#dash').innerHTML = ''; return; }
+
+  const [from, to] = rangeBounds();
+  const [stats, prov, audit] = await Promise.all([
+    sb.rpc('dashboard_stats', { p_from: from.toISOString(), p_to: to.toISOString() }),
+    sb.from('sms_provider_settings').select('provider,last_balance,last_balance_at,connection_status').eq('is_active', true).maybeSingle(),
+    sb.from('audit_logs').select('action,record_type,created_at').order('created_at', { ascending: false }).limit(8)
+  ]);
+  if (stats.error) throw new Error(stats.error.message + ' (did you run 002_dashboard_stats.sql?)');
+  const s = stats.data, p = prov.data;
+  const rate = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '—';
+  const bal = p && p.last_balance != null ? fmt(p.last_balance) : 'Not connected';
+  const balFoot = p && p.last_balance_at ? 'Updated ' + new Date(p.last_balance_at).toLocaleString('en-GH') : 'Connect provider in Phase 5';
+  const card = (lab, num, foot, icon) => `<div class="card stat"><div class="lab">${ic(icon)}${lab}</div><div class="num">${num}</div><div class="foot">${foot}</div></div>`;
+
+  $('#dash').innerHTML = `
+  <div class="cards">
+    ${card('Total Contacts', fmt(s.contacts_total), fmt(s.contacts_eligible) + ' eligible to message', 'users')}
+    ${card('Total Campaigns', fmt(s.campaigns_total), fmt(s.campaigns_range) + ' in range', 'send')}
+    ${card('Submitted', fmt(s.submitted), 'Accepted by provider', 'edit')}
+    ${card('Delivered', fmt(s.delivered), 'Confirmed by reports', 'check')}
+    ${card('Failed', fmt(s.failed), 'In selected range', 'shield')}
+    ${card('SMS Credits', bal, balFoot, 'wallet')}
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Messages over time</h2><div id="c1w" class="chart-box"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h2>Delivery performance</h2><div id="c2w" class="chart-box"><canvas id="c2"></canvas></div>
+      <div class="kpis"><div><b>${rate(s.delivered, s.submitted)}</b><span>Delivery rate</span></div><div><b>${rate(s.failed, s.submitted)}</b><span>Failure rate</span></div><div><b>${fmt(s.segments)}</b><span>SMS segments</span></div></div></div>
+  </div>
+  <div class="grid2 even">
+    <div class="card"><h2>Contact growth</h2><div id="c3w" class="chart-box"><canvas id="c3"></canvas></div></div>
+    <div class="card"><h2>Recent activity</h2>${audit.data && audit.data.length
+      ? `<ul class="list">${audit.data.map(a => `<li><span>${esc(a.action.replace(/_/g, ' '))}${a.record_type ? ' · ' + esc(a.record_type) : ''}</span><small>${new Date(a.created_at).toLocaleString('en-GH', { dateStyle: 'short', timeStyle: 'short' })}</small></li>`).join('')}</ul>`
+      : `<div class="empty">No activity yet.</div>`}</div>
+  </div>
+  <p class="sub">Failure trends, campaign comparison and credit consumption charts arrive in Phase 7.</p>`;
+
+  drawCharts(s, from, to);
+}
+function drawCharts(s, from, to) {
+  charts.forEach(c => c.destroy()); charts = [];
+  const css = getComputedStyle(document.documentElement);
+  const tx = css.getPropertyValue('--text2').trim(), ln = css.getPropertyValue('--line').trim();
+  const acc = css.getPropertyValue('--accent').trim(), acc2 = css.getPropertyValue('--accent2').trim();
+  Chart.defaults.color = tx; Chart.defaults.font.family = 'system-ui,sans-serif';
+  const none = (id, msg) => { $('#' + id + 'w').innerHTML = `<div class="empty">${msg}</div>`; };
+
+  // build a continuous day list for the range
+  const days = []; for (let d = new Date(from); d <= to; d = new Date(d.getTime() + 864e5)) days.push(d.toISOString().slice(0, 10));
+  const byDay = Object.fromEntries((s.daily || []).map(r => [r.day, r]));
+  const lab = days.map(d => d.slice(5));
+  const scales = { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: ln } } };
+
+  if (s.submitted + s.failed === 0) none('c1', 'No messages in this range yet.');
+  else charts.push(new Chart($('#c1'), { type: 'bar', data: { labels: lab, datasets: [
+    { label: 'Submitted', data: days.map(d => byDay[d]?.submitted || 0), backgroundColor: acc, borderRadius: 4 },
+    { label: 'Delivered', data: days.map(d => byDay[d]?.delivered || 0), backgroundColor: '#0f9d6b', borderRadius: 4 },
+    { label: 'Failed', data: days.map(d => byDay[d]?.failed || 0), backgroundColor: '#d64545', borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, scales, plugins: { legend: { position: 'bottom' } } } }));
+
+  if (!s.submitted) none('c2', 'Nothing submitted in this range.');
+  else charts.push(new Chart($('#c2'), { type: 'doughnut', data: { labels: ['Delivered', 'Pending', 'Failed'],
+    datasets: [{ data: [s.delivered, s.pending, s.failed], backgroundColor: ['#0f9d6b', acc2, '#d64545'], borderWidth: 0 }] },
+    options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' } } } }));
+
+  const added = Object.fromEntries((s.contact_daily || []).map(r => [r.day, r.added]));
+  let run = Number(s.contact_base || 0);
+  const growth = days.map(d => (run += added[d] || 0));
+  if (!s.contacts_total) none('c3', 'Add contacts to see growth.');
+  else charts.push(new Chart($('#c3'), { type: 'line', data: { labels: lab, datasets: [{ label: 'Total contacts', data: growth, borderColor: acc, backgroundColor: acc + '22', fill: true, tension: .3, pointRadius: 0 }] },
+    options: { maintainAspectRatio: false, scales, plugins: { legend: { display: false } } } }));
+}
+
+/* ---------- settings (account) ---------- */
+function viewSettings(v) {
+  v.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p class="sub">Account and appearance. Provider and sender ID settings arrive in Phase 5 and 8.</p></div></div>
+  <div class="card stack" style="max-width:460px"><h2>Change password</h2>
+    <form id="pwForm" class="stack" novalidate>
+      <label>New password<input id="npw" type="password" autocomplete="new-password" minlength="10"></label>
+      <label>Confirm new password<input id="npw2" type="password" autocomplete="new-password" minlength="10"></label>
+      <button class="btn primary" type="submit">Update password</button></form></div>`;
+  $('#pwForm').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('#npw').value, b = $('#npw2').value;
+    if (a.length < 10) return toast('Use at least 10 characters.', 'err');
+    if (a !== b) return toast('Passwords do not match.', 'err');
+    if (!await confirmDialog('Change password?', 'You will stay signed in on this device.', 'Update')) return;
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) return toast(error.message, 'err');
+    toast('Password updated.', 'ok'); e.target.reset();
+    sb.from('audit_logs').insert({ action: 'password_changed', record_type: 'session' }).then(() => {});
+  };
+}
+
+window.LOLA.views.dashboard = viewDashboard;
+window.LOLA.views.settings = viewSettings;
+
+/* ---------- boot ---------- */
+(async function boot() {
+  if (!sb) { showAuth('login'); return authMsg('Setup needed: paste your Supabase URL and anon key into js/config.js.', 'err'); }
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') { recovering = true; setTimeout(() => showAuth('recover'), 0); }
+    else if (event === 'SIGNED_OUT') setTimeout(leaveApp, 0);
+  });
+  const { data } = await sb.auth.getSession();
+  if (location.hash.includes('type=recovery')) { recovering = true; showAuth('recover'); return; }
+  if (data.session && !recovering) await enterApp(data.session, false); else showAuth('login');
+})();
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const L = window.LOLA, sb = L.sb;
+if (!sb) return;
+const { esc, fmt, ic, toast, confirmDialog } = L;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const CONSENT = { granted: 'Consented', pending: 'Pending', unknown: 'Unknown', withdrawn: 'Opted out' };
+const chunk = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+const errBox = e => `<div class="card empty"><h3>Something went wrong</h3><p>${esc(e.message || e)}</p></div>`;
+
+/* ---------- phone + text helpers (mirror the SQL rules) ---------- */
+function normPhone(raw) {
+  let d = String(raw ?? '').replace(/\D/g, '');
+  if (d.startsWith('233') && d.length === 12) { /* ok */ }
+  else if (d.startsWith('0') && d.length === 10) d = '233' + d.slice(1);
+  else if (d.length === 9) d = '233' + d;
+  else return null;
+  return (d[3] === '2' || d[3] === '5') ? d : null;
+}
+const localPhone = e => '0' + String(e).slice(3);
+const normTags = s => [...new Set(String(s || '').split(/[,;]/).map(t => t.trim().toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 30)).filter(Boolean))];
+const safeQ = q => String(q).replace(/[%,()*\\"]/g, ' ').trim();
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+function download(name, text, type = 'text/csv') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: type + ';charset=utf-8' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* ---------- modal ---------- */
+function modal(html) {
+  const d = $('#formDlg'); $('#formBody').innerHTML = html;
+  if (!d.open) d.showModal();
+  $$('[data-close]', d).forEach(b => b.onclick = e => { e.preventDefault(); d.close(); });
+  return d;
+}
+const closeModal = () => { const d = $('#formDlg'); if (d.open) d.close(); };
+$('#formDlg').addEventListener('click', e => { if (e.target.id === 'formDlg') closeModal(); });
+
+/* ---------- state + meta ---------- */
+const st = { page: 0, size: 25, q: '', f: { consent: '', level: '', department: '', class: '', tag: '' }, sel: new Set(), facets: {}, defs: [], rows: [], total: 0 };
+async function loadMeta() {
+  const [fc, df] = await Promise.all([sb.rpc('contact_facets'), sb.from('custom_field_definitions').select('*').order('label')]);
+  if (fc.error) throw new Error(fc.error.message + ' (have you run 003_contacts_groups.sql?)');
+  st.facets = fc.data || {}; st.defs = df.data || [];
+}
+const opts = (arr, sel, all) => `<option value="">${all}</option>` + (arr || []).map(x => `<option ${x === sel ? 'selected' : ''} value="${esc(x)}">${esc(x)}</option>`).join('');
+
+function applyFilters(r) {
+  const { q, f } = st;
+  if (q) {
+    const s = safeQ(q); const dg = s.replace(/\D/g, '').replace(/^0+/, '');
+    if (s) r = r.or(`full_name.ilike.%${s}%,email.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : ''));
+  }
+  if (f.consent) r = r.eq('consent_status', f.consent);
+  if (f.level) r = r.eq('level', f.level);
+  if (f.department) r = r.eq('department', f.department);
+  if (f.class) r = r.eq('class', f.class);
+  if (f.tag) r = r.contains('tags', [f.tag]);
+  return r;
+}
+
+/* ---------- contacts list ---------- */
+async function viewContacts(v) {
+  await loadMeta();
+  v.innerHTML = `
+  <div class="page-head"><div><h1>Contacts</h1><p class="sub" id="cSub">&nbsp;</p></div>
+    <div class="row"><button class="btn ghost sm" id="bFields">Custom fields</button>
+      <button class="btn ghost sm" id="bImport">${ic('upload')} Import</button>
+      <button class="btn ghost sm" id="bExport">${ic('download')} Export</button>
+      <button class="btn primary sm" id="bAdd">${ic('plus')} Add</button></div></div>
+  <div class="card filters">
+    <div class="searchbox">${ic('search')}<input id="q" type="search" placeholder="Search name, phone or email" value="${esc(st.q)}" aria-label="Search contacts"></div>
+    <div class="fgrid">
+      <select id="fConsent" aria-label="Consent"><option value="">All consent</option>${Object.entries(CONSENT).map(([k, l]) => `<option value="${k}" ${st.f.consent === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select id="fLevel" aria-label="Level">${opts(st.facets.level, st.f.level, 'All levels')}</select>
+      <select id="fDept" aria-label="Department">${opts(st.facets.department, st.f.department, 'All departments')}</select>
+      <select id="fClass" aria-label="Class">${opts(st.facets.class, st.f.class, 'All classes')}</select>
+      <select id="fTag" aria-label="Tag">${opts(st.facets.tags, st.f.tag, 'All tags')}</select>
+      <button class="btn ghost sm" id="fClear">Clear</button></div></div>
+  <div id="bulk" class="bulk" hidden></div>
+  <div id="clist" class="card list-card"></div><div class="pager" id="pager"></div>`;
+
+  const reload = () => { st.page = 0; loadList(); };
+  $('#q').oninput = debounce(e => { st.q = e.target.value.trim(); reload(); }, 300);
+  const bind = (id, key) => $(id).onchange = e => { st.f[key] = e.target.value; reload(); };
+  bind('#fConsent', 'consent'); bind('#fLevel', 'level'); bind('#fDept', 'department'); bind('#fClass', 'class'); bind('#fTag', 'tag');
+  $('#fClear').onclick = () => { st.q = ''; st.f = { consent: '', level: '', department: '', class: '', tag: '' }; viewContacts(v); };
+  $('#bAdd').onclick = () => openForm(null);
+  $('#bImport').onclick = () => viewImport(v);
+  $('#bExport').onclick = () => exportCsv(st.sel.size ? [...st.sel] : null);
+  $('#bFields').onclick = openFields;
+  $('#clist').onclick = e => {
+    const cb = e.target.closest('input[data-id]');
+    if (cb) { cb.checked ? st.sel.add(cb.dataset.id) : st.sel.delete(cb.dataset.id); return updBulk(); }
+    if (e.target.id === 'selAll') { $$('#clist input[data-id]').forEach(c => { c.checked = e.target.checked; e.target.checked ? st.sel.add(c.dataset.id) : st.sel.delete(c.dataset.id); }); return updBulk(); }
+    const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open);
+  };
+  await loadList();
+  const P = L.params; if (P.get('new')) openForm(null); else if (P.get('import')) viewImport(v);
+}
+
+async function loadList() {
+  const box = $('#clist'); if (!box) return;
+  box.innerHTML = '<div style="padding:1rem">' + '<div class="skel"></div>'.repeat(4) + '</div>';
+  const { data, count, error } = await applyFilters(sb.from('contacts').select('*', { count: 'exact' }))
+    .order('created_at', { ascending: false }).range(st.page * st.size, st.page * st.size + st.size - 1);
+  if (error) { box.innerHTML = errBox(error); return; }
+  st.rows = data; st.total = count;
+  $('#cSub').textContent = fmt(count) + (count === 1 ? ' contact' : ' contacts') + (st.q || Object.values(st.f).some(Boolean) ? ' match' : '');
+  const filtered = st.q || Object.values(st.f).some(Boolean);
+  if (!data.length) {
+    box.innerHTML = filtered
+      ? `<div class="empty">${ic('search')}<h3>No matches</h3><p>Try a different search or clear the filters.</p></div>`
+      : `<div class="empty">${ic('users')}<h3>No contacts yet</h3><p>Add a contact or import a CSV/Excel file.</p><div class="row" style="justify-content:center"><button class="btn primary sm" id="eAdd">Add contact</button><button class="btn ghost sm" id="eImp">Import file</button></div></div>`;
+    const a = $('#eAdd'); if (a) { a.onclick = () => openForm(null); $('#eImp').onclick = () => viewImport($('#view')); }
+  } else {
+    box.innerHTML = `<label class="crow head"><input type="checkbox" id="selAll" aria-label="Select all on page"><span>Select all on this page</span></label>` + data.map(c => {
+      const chips = [c.level && 'L' + c.level, c.department, c.class, ...(c.tags || []).slice(0, 3)].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join('');
+      return `<div class="crow"><input type="checkbox" data-id="${c.id}" ${st.sel.has(c.id) ? 'checked' : ''} aria-label="Select ${esc(c.full_name || c.phone_e164)}">
+        <button class="cmain" data-open="${c.id}"><b>${esc(c.full_name || 'No name')}</b><span>${localPhone(c.phone_e164)}</span><div class="chips">${chips}</div></button>
+        <span class="chip ${c.consent_status}">${CONSENT[c.consent_status]}</span></div>`;
+    }).join('');
+  }
+  const pages = Math.max(1, Math.ceil(count / st.size));
+  $('#pager').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="pPrev" ${st.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">Page ${st.page + 1} of ${pages}</span><button class="btn ghost sm" id="pNext" ${st.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : '';
+  if (pages > 1) { $('#pPrev').onclick = () => { st.page--; loadList(); }; $('#pNext').onclick = () => { st.page++; loadList(); }; }
+  updBulk();
+}
+
+function updBulk() {
+  const b = $('#bulk'); if (!b) return;
+  const n = st.sel.size; b.hidden = !n;
+  if (!n) return;
+  b.innerHTML = `<b>${n} selected</b><div class="row"><button class="btn ghost sm" data-b="tag">${ic('tag')} Tags</button><button class="btn ghost sm" data-b="group">Add to list</button><button class="btn ghost sm" data-b="consent">Consent</button><button class="btn ghost sm" data-b="export">Export</button><button class="btn ghost sm" data-b="delete">${ic('trash')} Delete</button><button class="btn ghost sm" data-b="clear">Clear</button></div>`;
+  b.onclick = e => { const k = e.target.closest('[data-b]')?.dataset.b; if (k) bulkAction(k); };
+}
+
+/* ---------- add / edit / detail ---------- */
+async function openDetail(id) {
+  const { data: c, error } = await sb.from('contacts').select('*').eq('id', id).single();
+  if (error) return toast(error.message, 'err');
+  const row = (l, v) => v ? `<div class="kv"><span>${l}</span><b>${esc(v)}</b></div>` : '';
+  const cf = st.defs.map(d => row(d.label, c.custom_fields?.[d.key])).join('');
+  modal(`<h3>${esc(c.full_name || 'Contact')}</h3><span class="chip ${c.consent_status}">${CONSENT[c.consent_status]}</span>
+    <div class="kvs">${row('Phone', localPhone(c.phone_e164))}${row('Email', c.email)}${row('Class', c.class)}${row('Level', c.level)}${row('Department', c.department)}${row('Programme', c.programme)}${row('Gender', c.gender)}${row('Tags', (c.tags || []).join(', '))}${cf}${row('Source', c.source)}${row('Consent date', c.consent_date && new Date(c.consent_date).toLocaleString('en-GH'))}${row('Consent note', c.consent_note)}${row('Opted out', c.opted_out_at && new Date(c.opted_out_at).toLocaleString('en-GH'))}${row('Added', new Date(c.created_at).toLocaleString('en-GH'))}</div>
+    <div class="row end" style="margin-top:1rem"><button class="btn ghost" data-close>Close</button><button class="btn ghost" id="dDel">${ic('trash')} Delete</button><button class="btn primary" id="dEdit">Edit</button></div>`);
+  $('#dEdit').onclick = () => openForm(c);
+  $('#dDel').onclick = async () => {
+    if (!await confirmDialog('Delete contact?', `${c.full_name || localPhone(c.phone_e164)} will be removed permanently.`, 'Delete')) return;
+    const { error: e } = await sb.from('contacts').delete().eq('id', c.id);
+    if (e) return toast(e.message, 'err');
+    L.audit('contact_deleted', 'contact', c.id, { phone: c.phone_e164 }); st.sel.delete(c.id);
+    closeModal(); toast('Contact deleted.', 'ok'); loadList();
+  };
+}
+
+function openForm(c) {
+  const v = k => esc(c?.[k] ?? '');
+  const cf = st.defs.map(d => `<label>${esc(d.label)}<input name="cf_${d.key}" value="${esc(c?.custom_fields?.[d.key] ?? '')}"></label>`).join('');
+  modal(`<h3>${c ? 'Edit contact' : 'Add contact'}</h3>
+  <form id="cForm" class="stack" novalidate><div class="fgrid2">
+    <label>First name<input name="first_name" value="${v('first_name')}"></label>
+    <label>Last name<input name="last_name" value="${v('last_name')}"></label>
+    <label>Phone number *<input name="phone_raw" inputmode="tel" placeholder="0244123456" value="${c ? esc(localPhone(c.phone_e164)) : ''}"></label>
+    <label>Email<input name="email" type="email" value="${v('email')}"></label>
+    <label>Class<input name="class" value="${v('class')}" list="dlC"></label>
+    <label>Level<input name="level" value="${v('level')}" list="dlL"></label>
+    <label>Department<input name="department" value="${v('department')}" list="dlD"></label>
+    <label>Programme<input name="programme" value="${v('programme')}"></label>
+    <label>Gender (optional)<select name="gender"><option value="">—</option>${['Male', 'Female', 'Other'].map(g => `<option ${c?.gender === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+    <label>Source<input name="source" value="${v('source')}" placeholder="e.g. Hall meeting"></label>${cf}</div>
+    <label>Tags (comma separated)<input name="tags" value="${esc((c?.tags || []).join(', '))}"></label>
+    <label>Consent<select name="consent_status">${Object.entries(CONSENT).map(([k, l]) => `<option value="${k}" ${(c?.consent_status || 'unknown') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>How was consent obtained? (required if Consented)<input name="consent_note" value="${v('consent_note')}" placeholder="e.g. Signed list at rally, 12 Nov"></label>
+    <label class="check"><input type="checkbox" name="opted_out" ${c?.opted_out ? 'checked' : ''}> Opted out (never message)</label>
+    <datalist id="dlC">${(st.facets.class || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <datalist id="dlL">${(st.facets.level || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <datalist id="dlD">${(st.facets.department || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit" id="cSave">Save</button></div></form>`);
+  $('#cForm').onsubmit = async e => {
+    e.preventDefault(); const f = e.target.elements; const g = n => (f[n]?.value || '').trim();
+    const e164 = normPhone(g('phone_raw'));
+    if (!e164) return toast('Enter a valid Ghana mobile number, e.g. 0244123456.', 'err');
+    if (g('email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g('email'))) return toast('That email looks invalid.', 'err');
+    let status = g('consent_status'); const out = f.opted_out.checked || status === 'withdrawn';
+    if (out) status = 'withdrawn';
+    if (status === 'granted' && !g('consent_note')) return toast('Say how consent was obtained.', 'err');
+    const custom = {}; st.defs.forEach(d => { const x = g('cf_' + d.key); if (x) custom[d.key] = x; });
+    const row = { first_name: g('first_name') || null, last_name: g('last_name') || null, phone_raw: g('phone_raw'), phone_e164: e164,
+      email: g('email') || null, class: g('class') || null, level: g('level') || null, department: g('department') || null,
+      programme: g('programme') || null, gender: g('gender') || null, source: g('source') || null, tags: normTags(g('tags')),
+      custom_fields: custom, consent_status: status, consent_note: g('consent_note') || null, opted_out: out,
+      consent_date: status === 'granted' ? (c?.consent_date || new Date().toISOString()) : (c?.consent_date || null),
+      full_name: [g('first_name'), g('last_name')].filter(Boolean).join(' ') || null };
+    const btn = $('#cSave'); btn.disabled = true;
+    const q = c ? sb.from('contacts').update(row).eq('id', c.id).select('id').single() : sb.from('contacts').insert(row).select('id').single();
+    const { data, error } = await q; btn.disabled = false;
+    if (error) return toast(error.code === '23505' ? 'A contact with this phone number already exists.' : error.message, 'err');
+    L.audit(c ? 'contact_edited' : 'contact_added', 'contact', data.id, { phone: e164 });
+    closeModal(); toast(c ? 'Contact updated.' : 'Contact added.', 'ok');
+    loadMeta().then(() => {}); loadList();
+  };
+}
+
+/* ---------- custom fields ---------- */
+function openFields() {
+  const draw = () => modal(`<h3>Custom fields</h3><p class="sub">Extra details you can use in filters and as {{placeholders}}.</p>
+    <ul class="list">${st.defs.map(d => `<li><span>${esc(d.label)} <small>{{${esc(d.key)}}}</small></span><button class="icon-btn" data-del="${d.id}" aria-label="Delete ${esc(d.label)}">${ic('trash')}</button></li>`).join('') || '<li><span>No custom fields yet.</span></li>'}</ul>
+    <form id="fldForm" class="row" style="margin-top:.8rem"><input name="label" placeholder="New field name, e.g. Hall" style="flex:1" maxlength="40"><button class="btn primary sm">Add</button></form>
+    <div class="row end" style="margin-top:1rem"><button class="btn ghost" data-close>Done</button></div>`);
+  draw();
+  const d = $('#formDlg');
+  d.onclick = async e => {
+    if (e.target.id === 'formDlg') return closeModal();
+    const del = e.target.closest('[data-del]'); if (!del) return;
+    if (!await confirmDialog('Delete field?', 'Values already saved on contacts are kept but hidden.', 'Delete')) return;
+    await sb.from('custom_field_definitions').delete().eq('id', del.dataset.del); await loadMeta(); draw();
+  };
+  d.onsubmit = async e => {
+    if (e.target.id !== 'fldForm') return; e.preventDefault();
+    const label = e.target.elements.label.value.trim(); if (!label) return;
+    const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, 'f_$1').slice(0, 39);
+    const reserved = ['first_name', 'last_name', 'full_name', 'phone_number', 'class', 'level', 'department', 'programme'];
+    if (!key || reserved.includes(key) || st.defs.some(x => x.key === key)) return toast('That field name is taken or invalid.', 'err');
+    const { error } = await sb.from('custom_field_definitions').insert({ key, label });
+    if (error) return toast(error.message, 'err'); await loadMeta(); draw();
+  };
+}
+
+/* ---------- bulk actions ---------- */
+async function selectedRows(ids) {
+  const out = [];
+  for (const ch of chunk(ids, 200)) { const { data, error } = await sb.from('contacts').select('*').in('id', ch); if (error) throw error; out.push(...data); }
+  return out;
+}
+async function bulkAction(k) {
+  const ids = [...st.sel];
+  if (k === 'clear') { st.sel.clear(); return loadList(); }
+  if (k === 'export') return exportCsv(ids);
+  if (k === 'delete') {
+    if (!await confirmDialog('Delete contacts?', `${ids.length} contact(s) will be removed permanently.`, 'Delete')) return;
+    for (const ch of chunk(ids, 100)) { const { error } = await sb.from('contacts').delete().in('id', ch); if (error) return toast(error.message, 'err'); }
+    L.audit('contacts_deleted', 'contact', null, { count: ids.length }); st.sel.clear(); toast('Deleted.', 'ok'); return loadList();
+  }
+  if (k === 'tag') {
+    modal(`<h3>Tags for ${ids.length} contacts</h3><form id="tgForm" class="stack"><label>Add tags<input name="add" placeholder="src-campaign, level-200"></label><label>Remove tags<input name="rem" placeholder="old-tag"></label>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Apply</button></div></form>`);
+    $('#tgForm').onsubmit = async e => {
+      e.preventDefault(); const add = normTags(e.target.elements.add.value), rem = normTags(e.target.elements.rem.value);
+      if (!add.length && !rem.length) return toast('Enter at least one tag.', 'err');
+      for (const ch of chunk(ids, 200)) { const { error } = await sb.rpc('bulk_tags', { p_ids: ch, p_add: add, p_remove: rem }); if (error) return toast(error.message, 'err'); }
+      L.audit('contacts_tagged', 'contact', null, { count: ids.length, add, remove: rem });
+      closeModal(); toast('Tags updated.', 'ok'); await loadMeta(); loadList();
+    };
+  }
+  if (k === 'consent') {
+    modal(`<h3>Set consent for ${ids.length} contacts</h3><p class="sub">Only mark Consented if these people agreed to receive your messages. Opted-out contacts are never re-enabled here.</p>
+      <form id="csForm" class="stack"><label>Status<select name="s"><option value="granted">Consented</option><option value="pending">Pending</option><option value="unknown">Unknown</option><option value="withdrawn">Opted out</option></select></label>
+      <label>How was consent obtained? (required for Consented)<input name="n" placeholder="e.g. Signed list at rally, 12 Nov"></label>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Apply</button></div></form>`);
+    $('#csForm').onsubmit = async e => {
+      e.preventDefault(); const s = e.target.elements.s.value, n = e.target.elements.n.value.trim();
+      if (s === 'granted' && !n) return toast('Say how consent was obtained.', 'err');
+      if (!await confirmDialog('Apply consent change?', `${ids.length} contact(s) will be set to "${CONSENT[s]}".`, 'Apply')) return;
+      let done = 0;
+      for (const ch of chunk(ids, 200)) { const { data, error } = await sb.rpc('bulk_set_consent', { p_ids: ch, p_status: s, p_note: n || null }); if (error) return toast(error.message, 'err'); done += data; }
+      L.audit('consent_bulk_set', 'contact', null, { status: s, note: n, requested: ids.length, updated: done });
+      closeModal(); toast(`${done} contact(s) updated.` + (done < ids.length ? ' Opted-out contacts were skipped.' : ''), 'ok'); loadList();
+    };
+  }
+  if (k === 'group') {
+    const { data: gs } = await sb.from('contact_groups').select('id,name').order('name');
+    if (!gs?.length) return toast('Create a manual list first (Contact Groups).', 'err');
+    modal(`<h3>Add ${ids.length} contacts to a list</h3><form id="gpForm" class="stack"><label>List<select name="g">${gs.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></label>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Add</button></div></form>`);
+    $('#gpForm').onsubmit = async e => {
+      e.preventDefault(); const gid = e.target.elements.g.value;
+      for (const ch of chunk(ids, 300)) { const { error } = await sb.from('contact_group_members').upsert(ch.map(cid => ({ group_id: gid, contact_id: cid })), { onConflict: 'group_id,contact_id', ignoreDuplicates: true }); if (error) return toast(error.message, 'err'); }
+      L.audit('group_members_added', 'group', gid, { count: ids.length }); closeModal(); toast('Added to list.', 'ok');
+    };
+  }
+}
+
+async function exportCsv(ids) {
+  try {
+    toast('Preparing export…');
+    let rows = [];
+    if (ids) rows = await selectedRows(ids);
+    else for (let p = 0; ; p++) {
+      const { data, error } = await applyFilters(sb.from('contacts').select('*')).order('created_at').order('id').range(p * 1000, p * 1000 + 999);
+      if (error) throw error; rows.push(...data); if (data.length < 1000) break;
+    }
+    if (!rows.length) return toast('Nothing to export.', 'err');
+    const base = ['first_name', 'last_name', 'full_name', 'phone_e164', 'email', 'class', 'level', 'department', 'programme', 'gender', 'tags', 'source', 'consent_status', 'consent_date', 'consent_note', 'opted_out', 'created_at'];
+    const cols = [...base, ...st.defs.map(d => 'cf:' + d.key)];
+    const head = [...base, ...st.defs.map(d => d.label)];
+    const lines = [head.map(csvCell).join(',')].concat(rows.map(r => cols.map(c => c.startsWith('cf:') ? csvCell(r.custom_fields?.[c.slice(3)]) : csvCell(Array.isArray(r[c]) ? r[c].join(';') : r[c])).join(',')));
+    download(`lola-contacts-${today()}.csv`, lines.join('\r\n'));
+    L.audit('contacts_exported', 'contact', null, { count: rows.length }); toast(`Exported ${fmt(rows.length)} contacts.`, 'ok');
+  } catch (e) { toast(e.message || 'Export failed.', 'err'); }
+}
+
+/* ---------- import ---------- */
+const GUESS = { first_name: /^first|given/i, last_name: /^(last|sur|family)/i, full_name: /^(full\s*name|name)$/i, phone: /phone|mobile|tel|contact|number|whatsapp/i, email: /mail/i, class: /^class/i, level: /level/i, department: /dep/i, programme: /prog|course/i, gender: /gender|sex/i, tags: /tag/i, source: /source/i };
+const TARGETS = [['phone', 'Phone number *'], ['first_name', 'First name'], ['last_name', 'Last name'], ['full_name', 'Full name'], ['email', 'Email'], ['class', 'Class'], ['level', 'Level'], ['department', 'Department'], ['programme', 'Programme'], ['gender', 'Gender'], ['tags', 'Tags'], ['source', 'Source']];
+
+async function viewImport(v) {
+  const imp = { name: '', headers: [], rows: [], map: {}, res: null };
+  v.innerHTML = `<div class="page-head"><div><h1>Import contacts</h1><p class="sub">CSV or Excel. Nothing is saved until you review the preview and confirm.</p></div><button class="btn ghost sm" id="iBack">Back to contacts</button></div>
+    <div class="card stack" id="iStep"></div><div id="iRes"></div><div class="card" id="iHist"></div>`;
+  $('#iBack').onclick = () => viewContacts(v);
+  histList();
+
+  const step1 = () => {
+    $('#iStep').innerHTML = `<label>Choose a CSV or Excel file<input type="file" id="iFile" accept=".csv,.xlsx,.xls,.txt"></label>
+      <button class="link" id="iTpl" style="align-self:flex-start">Download a CSV template</button>`;
+    $('#iTpl').onclick = () => download('lola-contacts-template.csv', 'first_name,last_name,phone,email,class,level,department,programme,gender,tags\r\nAma,Mensah,0244123456,,AF1,200,Accounting,BSc Accounting,Female,"src-campaign"\r\n');
+    $('#iFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 8e6) return toast('File too large (max 8 MB).', 'err');
+      if (typeof XLSX === 'undefined') return toast('Spreadsheet reader failed to load. Check your connection and reload.', 'err');
+      try {
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+        imp.headers = (aoa[0] || []).map(h => String(h).trim());
+        imp.rows = aoa.slice(1).filter(r => r.some(c => String(c).trim()));
+      } catch (err) { return toast('Could not read that file.', 'err'); }
+      if (!imp.rows.length) return toast('No data rows found.', 'err');
+      if (imp.rows.length > 20000) return toast('Max 20,000 rows per import. Split the file.', 'err');
+      imp.name = f.name; imp.map = {}; const used = new Set();
+      [...TARGETS.map(t => t[0]), ...st.defs.map(d => 'cf_' + d.key)].forEach(k => {
+        const rx = GUESS[k] || new RegExp('^' + (st.defs.find(d => 'cf_' + d.key === k)?.label || '') + '$', 'i');
+        const i = imp.headers.findIndex((h, ix) => !used.has(ix) && h && rx.test(h)); imp.map[k] = i; if (i >= 0) used.add(i);
+      });
+      step2();
+    };
+  };
+
+  const step2 = () => {
+    const targets = [...TARGETS, ...st.defs.map(d => ['cf_' + d.key, d.label])];
+    $('#iRes').innerHTML = '';
+    $('#iStep').innerHTML = `<h2>${esc(imp.name)} · ${fmt(imp.rows.length)} rows</h2><p class="sub">Match your columns to LOLA fields.</p>
+      <div class="fgrid2">${targets.map(([k, l]) => `<label>${esc(l)}<select data-map="${k}"><option value="-1">— ignore —</option>${imp.headers.map((h, i) => `<option value="${i}" ${imp.map[k] === i ? 'selected' : ''}>${esc(h || 'Column ' + (i + 1))}</option>`).join('')}</select></label>`).join('')}</div>
+      <h2 style="margin-top:.6rem">Consent for these contacts</h2>
+      <p class="sub">Having a number is not consent. Only choose Consented if these people agreed to receive your messages.</p>
+      <div class="fgrid2"><label>Status<select id="iCons"><option value="unknown">Unknown (cannot be messaged yet)</option><option value="pending">Pending</option><option value="granted">Consented</option></select></label>
+      <label>How consent was obtained<input id="iNote" placeholder="Required if Consented"></label>
+      <label>Source label<input id="iSrc" value="${esc(imp.name)}" maxlength="80"></label></div>
+      <div class="row"><button class="btn ghost" id="iCancel">Cancel</button><button class="btn primary" id="iCheck">Check data</button></div>`;
+    $$('[data-map]').forEach(s => s.onchange = () => { imp.map[s.dataset.map] = Number(s.value); $('#iRes').innerHTML = ''; });
+    $('#iCancel').onclick = () => cancelImport();
+    $('#iCheck').onclick = analyze;
+  };
+
+  const cancelImport = async () => {
+    if (imp.res) sb.from('contact_import_history').insert({ file_name: imp.name, total_rows: imp.rows.length, imported: 0, status: 'cancelled' }).then(() => {});
+    step1(); $('#iRes').innerHTML = ''; histList();
+  };
+
+  const analyze = async () => {
+    if (!(imp.map.phone >= 0)) return toast('Choose which column holds the phone number.', 'err');
+    const cons = $('#iCons').value, note = $('#iNote').value.trim(), src = $('#iSrc').value.trim();
+    if (cons === 'granted' && !note) return toast('Say how consent was obtained.', 'err');
+    const btn = $('#iCheck'); btn.disabled = true; btn.textContent = 'Checking…';
+    const get = (r, k) => imp.map[k] >= 0 ? String(r[imp.map[k]] ?? '').trim().slice(0, 200) : '';
+    const seen = new Set(), valid = [], invalid = []; let dupFile = 0; const nowIso = new Date().toISOString();
+    imp.rows.forEach((r, i) => {
+      const raw = get(r, 'phone'), e164 = normPhone(raw);
+      if (!e164) { invalid.push({ n: i + 2, raw, why: raw ? 'Not a valid Ghana mobile number' : 'Missing phone number' }); return; }
+      if (seen.has(e164)) { dupFile++; return; } seen.add(e164);
+      const email = get(r, 'email'), first = get(r, 'first_name'), last = get(r, 'last_name');
+      const cf = {}; st.defs.forEach(d => { const x = get(r, 'cf_' + d.key); if (x) cf[d.key] = x; });
+      valid.push({ first_name: first || null, last_name: last || null, full_name: get(r, 'full_name') || [first, last].filter(Boolean).join(' ') || null,
+        phone_raw: raw, phone_e164: e164, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null,
+        class: get(r, 'class') || null, level: get(r, 'level') || null, department: get(r, 'department') || null, programme: get(r, 'programme') || null,
+        gender: get(r, 'gender') || null, tags: normTags(get(r, 'tags')), custom_fields: cf, source: get(r, 'source') || src || null,
+        consent_status: cons, consent_note: cons === 'granted' ? note : null, consent_date: cons === 'granted' ? nowIso : null });
+    });
+    const existing = new Set();
+    for (const ch of chunk(valid.map(x => x.phone_e164), 200)) {
+      const { data, error } = await sb.from('contacts').select('phone_e164').in('phone_e164', ch);
+      if (error) { btn.disabled = false; btn.textContent = 'Check data'; return toast(error.message, 'err'); }
+      data.forEach(d => existing.add(d.phone_e164));
+    }
+    const add = valid.filter(x => !existing.has(x.phone_e164));
+    imp.res = { add, invalid, dupFile, dupDb: valid.length - add.length, map: imp.map };
+    btn.disabled = false; btn.textContent = 'Check again';
+    const s = imp.res;
+    $('#iRes').innerHTML = `<div class="cards" style="margin-top:1rem">
+      <div class="card stat"><div class="lab">Rows in file</div><div class="num">${fmt(imp.rows.length)}</div></div>
+      <div class="card stat"><div class="lab">Will be added</div><div class="num">${fmt(add.length)}</div></div>
+      <div class="card stat"><div class="lab">Duplicates skipped</div><div class="num">${fmt(s.dupFile + s.dupDb)}</div><div class="foot">${fmt(s.dupFile)} in file · ${fmt(s.dupDb)} already saved</div></div>
+      <div class="card stat"><div class="lab">Invalid numbers</div><div class="num">${fmt(invalid.length)}</div></div></div>
+      ${add.length ? `<div class="card"><h2>Preview</h2><ul class="list">${add.slice(0, 5).map(x => `<li><span>${esc(x.full_name || 'No name')} <small>${localPhone(x.phone_e164)}</small></span><small>${esc([x.level && 'L' + x.level, x.department, x.class].filter(Boolean).join(' · '))}</small></li>`).join('')}</ul></div>` : ''}
+      ${invalid.length ? `<div class="card" style="margin-top:.8rem"><h2>Invalid rows (first 15)</h2><ul class="list">${invalid.slice(0, 15).map(x => `<li><span>Row ${x.n}: ${esc(x.raw || '(empty)')}</span><small>${x.why}</small></li>`).join('')}</ul></div>` : ''}
+      <div class="row" style="margin-top:1rem"><button class="btn ghost" id="iCancel2">Cancel import</button><button class="btn primary" id="iGo" ${add.length ? '' : 'disabled'}>Import ${fmt(add.length)} contacts</button></div>`;
+    $('#iCancel2').onclick = cancelImport; $('#iGo').onclick = doImport;
+  };
+
+  const doImport = async () => {
+    const s = imp.res; if (!s || !s.add.length) return;
+    if (!await confirmDialog('Import contacts?', `${fmt(s.add.length)} new contacts will be saved. ${s.dupFile + s.dupDb} duplicates and ${s.invalid.length} invalid rows will be skipped.`, 'Import')) return;
+    const go = $('#iGo'); go.disabled = true; let done = 0, failed = null;
+    for (const ch of chunk(s.add, 200)) {
+      go.textContent = `Importing… ${fmt(done)} / ${fmt(s.add.length)}`;
+      const { data, error } = await sb.from('contacts').upsert(ch, { onConflict: 'phone_e164', ignoreDuplicates: true }).select('id');
+      if (error) { failed = error.message; break; } done += data.length;
+    }
+    await sb.from('contact_import_history').insert({ file_name: imp.name, total_rows: imp.rows.length, imported: done, duplicates_skipped: s.dupFile + s.dupDb + (s.add.length - done - (failed ? s.add.length - done : 0)), invalid_skipped: s.invalid.length, column_mapping: s.map, status: failed ? 'failed' : 'completed' });
+    L.audit('contacts_imported', 'import', null, { file: imp.name, imported: done, failed });
+    L.notify('import', failed ? 'Import stopped early' : 'Import completed', `${fmt(done)} contacts imported from ${imp.name}.` + (failed ? ' Error: ' + failed : ''), '#/contacts');
+    if (failed) { toast('Import stopped: ' + failed, 'err'); go.disabled = false; go.textContent = 'Retry'; imp.res = null; return; }
+    toast(`${fmt(done)} contacts imported.`, 'ok'); await loadMeta(); viewContacts(v);
+  };
+
+  async function histList() {
+    const { data } = await sb.from('contact_import_history').select('*').order('created_at', { ascending: false }).limit(10);
+    $('#iHist').innerHTML = `<h2>Import history</h2>` + (data?.length ? `<ul class="list">${data.map(h => `<li><span>${esc(h.file_name || 'Import')} <small>${esc(h.status)}</small></span><small>${fmt(h.imported)} added · ${new Date(h.created_at).toLocaleDateString('en-GH')}</small></li>`).join('')}</ul>` : '<p class="sub">No imports yet.</p>');
+  }
+  step1();
+}
+
+/* ---------- smart segment filters (shared with the composer) ---------- */
+const SEG_FIELDS = [['level', 'Level'], ['department', 'Department'], ['class', 'Class'], ['programme', 'Programme'], ['gender', 'Gender'], ['source', 'Source'], ['tag', 'Tag'], ['consent_status', 'Consent status']];
+const colOf = f => f.startsWith('cf:') ? 'custom_fields->>' + f.slice(3) : f;
+const okField = f => SEG_FIELDS.some(x => x[0] === f) || /^cf:[a-z][a-z0-9_]*$/.test(f);
+function segFilter(r, rules) {
+  const cs = (rules?.conditions || []).filter(c => c.value !== '' && c.value != null && okField(c.field));
+  if (!cs.length) return r;
+  const q = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  if (rules.match === 'any') {
+    return r.or(cs.map(c => {
+      if (c.field === 'tag') return (c.op === 'neq' ? 'not.' : '') + `tags.cs.{${q(c.value)}}`;
+      const col = colOf(c.field);
+      return c.op === 'contains' ? `${col}.ilike.${q('*' + c.value + '*')}` : `${col}.${c.op === 'neq' ? 'neq' : 'eq'}.${q(c.value)}`;
+    }).join(','));
+  }
+  cs.forEach(c => {
+    if (c.field === 'tag') r = c.op === 'neq' ? r.not('tags', 'cs', `{${q(c.value)}}`) : r.contains('tags', [c.value]);
+    else { const col = colOf(c.field); r = c.op === 'contains' ? r.ilike(col, `%${c.value}%`) : c.op === 'neq' ? r.neq(col, c.value) : r.eq(col, c.value); }
+  });
+  return r;
+}
+async function segCount(rules, eligible) {
+  let r = segFilter(sb.from('contacts').select('id', { count: 'exact', head: true }), rules);
+  if (eligible) r = r.eq('consent_status', 'granted').eq('opted_out', false);
+  const { count, error } = await r; if (error) throw error; return count || 0;
+}
+
+/* ---------- groups ---------- */
+let gTab = 'm';
+async function viewGroups(v) {
+  await loadMeta();
+  v.innerHTML = `<div class="page-head"><div><h1>Contact Groups</h1><p class="sub">Counts show who is actually eligible to receive SMS (consented and not opted out).</p></div></div>
+    <div class="pills"><button class="pill ${gTab === 'm' ? 'on' : ''}" data-t="m">Manual lists</button><button class="pill ${gTab === 's' ? 'on' : ''}" data-t="s">Smart segments</button></div><div id="gBody" style="margin-top:1rem"></div>`;
+  $$('.pill', v).forEach(p => p.onclick = () => { gTab = p.dataset.t; viewGroups(v); });
+  try { await (gTab === 'm' ? drawManual() : drawSmart()); } catch (e) { $('#gBody').innerHTML = errBox(e); }
+}
+
+async function groupCounts(id) {
+  const [a, b] = await Promise.all([
+    sb.from('contact_group_members').select('contact_id', { count: 'exact', head: true }).eq('group_id', id),
+    sb.from('contact_group_members').select('contact_id, contacts!inner(id)', { count: 'exact', head: true }).eq('group_id', id).eq('contacts.consent_status', 'granted').eq('contacts.opted_out', false)]);
+  return [a.count || 0, b.count || 0];
+}
+async function drawManual() {
+  const { data, error } = await sb.from('contact_groups').select('*').order('name'); if (error) throw error;
+  const counts = await Promise.all(data.map(g => groupCounts(g.id)));
+  $('#gBody').innerHTML = `<div class="row end" style="margin-bottom:.8rem"><button class="btn primary sm" id="gNew">${ic('plus')} New list</button></div>` +
+    (data.length ? `<div class="gcards">${data.map((g, i) => `<button class="card gcard" data-g="${g.id}"><b>${esc(g.name)}</b><span>${fmt(counts[i][0])} members</span><span class="ok">${fmt(counts[i][1])} eligible</span></button>`).join('')}</div>`
+      : `<div class="card empty">${ic('folder')}<h3>No lists yet</h3><p>Create lists like "Level 200 Students" or "Event Participants".</p></div>`);
+  $('#gNew').onclick = () => groupForm(null);
+  $$('[data-g]').forEach(b => b.onclick = () => openGroup(b.dataset.g));
+}
+function groupForm(g) {
+  modal(`<h3>${g ? 'Rename list' : 'New list'}</h3><form id="gForm" class="stack"><label>Name<input name="name" maxlength="80" value="${esc(g?.name || '')}"></label><label>Description (optional)<input name="description" maxlength="200" value="${esc(g?.description || '')}"></label>
+    <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+  $('#gForm').onsubmit = async e => {
+    e.preventDefault(); const name = e.target.elements.name.value.trim(); if (!name) return toast('Give the list a name.', 'err');
+    const row = { name, description: e.target.elements.description.value.trim() || null };
+    const { data, error } = await (g ? sb.from('contact_groups').update(row).eq('id', g.id).select().single() : sb.from('contact_groups').insert(row).select().single());
+    if (error) return toast(error.code === '23505' ? 'A list with that name already exists.' : error.message, 'err');
+    L.audit(g ? 'group_renamed' : 'group_created', 'group', data.id, { name }); closeModal(); toast('Saved.', 'ok'); g ? openGroup(data.id) : viewGroups($('#view'));
+  };
+}
+async function openGroup(id) {
+  const { data: g } = await sb.from('contact_groups').select('*').eq('id', id).single();
+  const [mem, cnt] = await Promise.all([sb.from('contact_group_members').select('contact_id, contacts(id,full_name,phone_e164,consent_status)').eq('group_id', id).order('added_at', { ascending: false }).limit(50), groupCounts(id)]);
+  modal(`<h3>${esc(g.name)}</h3><p class="sub">${fmt(cnt[0])} members · ${fmt(cnt[1])} eligible${cnt[0] > 50 ? ' · showing latest 50' : ''}</p>
+    <div class="searchbox">${ic('search')}<input id="gSearch" placeholder="Search contacts to add"></div><ul class="list" id="gFound"></ul>
+    <h2 style="margin-top:.6rem">Members</h2><ul class="list" id="gMem">${mem.data?.map(m => `<li><span>${esc(m.contacts?.full_name || 'No name')} <small>${m.contacts ? localPhone(m.contacts.phone_e164) : ''}</small></span><button class="icon-btn" data-rm="${m.contact_id}" aria-label="Remove">${ic('x')}</button></li>`).join('') || '<li><span>No members yet.</span></li>'}</ul>
+    <div class="row end" style="margin-top:1rem"><button class="btn ghost" id="gDel">${ic('trash')} Delete list</button><button class="btn ghost" id="gRen">Rename</button><button class="btn primary" id="gDone">Done</button></div>`);
+  $('#gDone').onclick = () => { closeModal(); viewGroups($('#view')); };
+  $('#gRen').onclick = () => groupForm(g);
+  $('#gDel').onclick = async () => {
+    if (!await confirmDialog('Delete list?', 'Contacts stay in your database; only the list is removed.', 'Delete')) return;
+    await sb.from('contact_groups').delete().eq('id', id); L.audit('group_deleted', 'group', id, { name: g.name }); closeModal(); viewGroups($('#view'));
+  };
+  $('#gMem').onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b) return; await sb.from('contact_group_members').delete().eq('group_id', id).eq('contact_id', b.dataset.rm); L.audit('group_member_removed', 'group', id, { contact: b.dataset.rm }); openGroup(id); };
+  $('#gSearch').oninput = debounce(async e => {
+    const s = safeQ(e.target.value); if (s.length < 2) { $('#gFound').innerHTML = ''; return; }
+    const dg = s.replace(/\D/g, '').replace(/^0+/, '');
+    const { data } = await sb.from('contacts').select('id,full_name,phone_e164').or(`full_name.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(8);
+    $('#gFound').innerHTML = (data || []).map(c => `<li><span>${esc(c.full_name || 'No name')} <small>${localPhone(c.phone_e164)}</small></span><button class="btn ghost sm" data-add="${c.id}">Add</button></li>`).join('') || '<li><span>No matches.</span></li>';
+  }, 300);
+  $('#gFound').onclick = async e => { const b = e.target.closest('[data-add]'); if (!b) return; const { error } = await sb.from('contact_group_members').upsert({ group_id: id, contact_id: b.dataset.add }, { onConflict: 'group_id,contact_id', ignoreDuplicates: true }); if (error) return toast(error.message, 'err'); L.audit('group_member_added', 'group', id, { contact: b.dataset.add }); openGroup(id); };
+}
+
+async function drawSmart() {
+  const { data, error } = await sb.from('smart_segments').select('*').order('name'); if (error) throw error;
+  const counts = await Promise.all(data.map(async s => { try { return [await segCount(s.rules, false), await segCount(s.rules, true)]; } catch (e) { return [null, null]; } }));
+  $('#gBody').innerHTML = `<div class="row end" style="margin-bottom:.8rem"><button class="btn primary sm" id="sNew">${ic('plus')} New segment</button></div>` +
+    (data.length ? `<div class="gcards">${data.map((s, i) => `<button class="card gcard" data-s="${s.id}"><b>${esc(s.name)}</b><span>${counts[i][0] == null ? 'Count unavailable' : fmt(counts[i][0]) + ' match'}</span><span class="ok">${counts[i][1] == null ? '' : fmt(counts[i][1]) + ' eligible'}</span><small>${(s.rules.conditions || []).map(c => esc(c.field.replace('cf:', '') + (c.op === 'neq' ? ' ≠ ' : c.op === 'contains' ? ' ~ ' : ' = ') + c.value)).join(s.rules.match === 'any' ? ' OR ' : ' AND ')}</small></button>`).join('')}</div>`
+      : `<div class="card empty">${ic('users')}<h3>No smart segments yet</h3><p>Example: Level = 200 AND Department = Accounting. Segments update automatically as contacts change.</p></div>`);
+  $('#sNew').onclick = () => segForm(null);
+  $$('[data-s]').forEach(b => b.onclick = () => segForm(data.find(x => x.id === b.dataset.s)));
+}
+function segForm(seg) {
+  const rules = seg?.rules || { match: 'all', conditions: [{ field: 'level', op: 'eq', value: '' }] };
+  const fields = [...SEG_FIELDS, ...st.defs.map(d => ['cf:' + d.key, d.label])];
+  const facetFor = f => ({ level: st.facets.level, department: st.facets.department, class: st.facets.class, programme: st.facets.programme, source: st.facets.source, tag: st.facets.tags, consent_status: ['granted', 'pending', 'unknown', 'withdrawn'], gender: ['Male', 'Female', 'Other'] }[f] || []);
+  const condHtml = (c, i) => `<div class="cond" data-i="${i}"><select data-k="field">${fields.map(([k, l]) => `<option value="${k}" ${c.field === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <select data-k="op"><option value="eq" ${c.op === 'eq' ? 'selected' : ''}>is</option><option value="neq" ${c.op === 'neq' ? 'selected' : ''}>is not</option><option value="contains" ${c.op === 'contains' ? 'selected' : ''}>contains</option></select>
+    <input data-k="value" value="${esc(c.value)}" list="sl${i}" placeholder="Value"><datalist id="sl${i}">${facetFor(c.field).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <button type="button" class="btn ghost sm" data-rmc="${i}">Remove</button></div>`;
+  let conds = JSON.parse(JSON.stringify(rules.conditions));
+  const read = () => $$('.cond').map(el => ({ field: $('[data-k=field]', el).value, op: $('[data-k=op]', el).value, value: $('[data-k=value]', el).value.trim() }));
+  const draw = () => {
+    modal(`<h3>${seg ? 'Edit segment' : 'New smart segment'}</h3><form id="sForm" class="stack"><label>Name<input name="name" maxlength="80" value="${esc(seg?.name || '')}"></label>
+      <label>Match<select name="match"><option value="all" ${rules.match !== 'any' ? 'selected' : ''}>All conditions (AND)</option><option value="any" ${rules.match === 'any' ? 'selected' : ''}>Any condition (OR)</option></select></label>
+      <div class="stack" id="conds">${conds.map(condHtml).join('')}</div><button type="button" class="btn ghost sm" id="sAdd" style="align-self:flex-start">${ic('plus')} Add condition</button>
+      <p class="sub" id="sCount">Preview count will appear here.</p>
+      <div class="row end">${seg ? `<button type="button" class="btn ghost" id="sDel">${ic('trash')} Delete</button>` : ''}<button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn ghost" id="sPrev">Preview</button><button class="btn primary">Save</button></div></form>`);
+    $('#sAdd').onclick = () => { conds = read(); conds.push({ field: 'level', op: 'eq', value: '' }); rules.match = $('[name=match]').value; draw(); };
+    $$('[data-rmc]').forEach(b => b.onclick = () => { conds = read(); conds.splice(Number(b.dataset.rmc), 1); if (!conds.length) conds.push({ field: 'level', op: 'eq', value: '' }); rules.match = $('[name=match]').value; draw(); });
+    $$('.cond [data-k=field]').forEach(s => s.onchange = () => { conds = read(); conds.forEach(c => { }); rules.match = $('[name=match]').value; draw(); });
+    $('#sPrev').onclick = async () => {
+      const r = { match: $('[name=match]').value, conditions: read() };
+      try { const [t, e] = [await segCount(r, false), await segCount(r, true)]; $('#sCount').textContent = `${fmt(t)} contacts match · ${fmt(e)} are eligible to message.`; } catch (err) { $('#sCount').textContent = 'Could not count: ' + err.message; }
+    };
+    if (seg) $('#sDel').onclick = async () => { if (!await confirmDialog('Delete segment?', 'Contacts are not affected.', 'Delete')) return; await sb.from('smart_segments').delete().eq('id', seg.id); L.audit('segment_deleted', 'segment', seg.id); closeModal(); viewGroups($('#view')); };
+    $('#sForm').onsubmit = async e => {
+      e.preventDefault(); const name = e.target.elements.name.value.trim(), cs = read().filter(c => c.value);
+      if (!name) return toast('Give the segment a name.', 'err'); if (!cs.length) return toast('Add at least one condition with a value.', 'err');
+      const row = { name, rules: { match: e.target.elements.match.value, conditions: cs } };
+      const { data, error } = await (seg ? sb.from('smart_segments').update(row).eq('id', seg.id).select().single() : sb.from('smart_segments').insert(row).select().single());
+      if (error) return toast(error.code === '23505' ? 'A segment with that name already exists.' : error.message, 'err');
+      L.audit(seg ? 'segment_edited' : 'segment_created', 'segment', data.id, { name }); closeModal(); toast('Segment saved.', 'ok'); viewGroups($('#view'));
+    };
+  };
+  draw();
+}
+
+L.util = { $, $$, chunk, debounce, csvCell, download, modal, closeModal, today, safeQ, errBox, localPhone };
+L.getMeta = async () => { await loadMeta(); return st; };
+L.exportContacts = exportCsv;
+L.openContact = async id => { await loadMeta(); openDetail(id); };
+L.views.contacts = viewContacts;
+L.views.groups = viewGroups;
+L.normPhone = normPhone; L.applySegment = segFilter; L.segmentCount = segCount; L.localPhone = localPhone;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const L = window.LOLA, sb = L.sb; if (!sb) return;
+const { esc, fmt, ic, toast, confirmDialog } = L;
+const { $, $$, chunk, debounce, modal, closeModal, safeQ, errBox, localPhone } = L.util;
+
+/* ---------- SMS encoding + segments (GSM-7 vs Unicode) ---------- */
+const GSM_BASIC = new Set("@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà");
+const GSM_EXT = new Set("^{}\\[~]|€");
+function smsInfo(text) {
+  const t = String(text ?? ''); let g = 0, uni = false;
+  for (const ch of t) { if (GSM_BASIC.has(ch)) g++; else if (GSM_EXT.has(ch)) g += 2; else { uni = true; break; } }
+  const chars = [...t].length;
+  if (!uni) return { enc: 'GSM7', chars, units: g, segs: g === 0 ? 0 : g <= 160 ? 1 : Math.ceil(g / 153), single: 160, multi: 153 };
+  let u = 0; for (const ch of t) u += ch.codePointAt(0) > 0xFFFF ? 2 : 1;
+  return { enc: 'UCS2', chars, units: u, segs: u === 0 ? 0 : u <= 70 ? 1 : Math.ceil(u / 67), single: 70, multi: 67 };
+}
+const SMART = { '’': "'", '‘': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...', '\u00a0': ' ' };
+const fixChars = t => String(t).replace(/[’‘“”–—…\u00a0]/g, c => SMART[c]).replace(/[\u200b\u200c\u200d\ufeff]/g, '');
+const badChars = t => [...new Set([...String(t)].filter(ch => !GSM_BASIC.has(ch) && !GSM_EXT.has(ch)))];
+
+/* ---------- personalisation: {{field}} or {{field|fallback}} ---------- */
+const BASE = ['first_name', 'last_name', 'full_name', 'phone_number', 'class', 'level', 'department', 'programme'];
+const DEFAULT_FB = { first_name: 'Student', full_name: 'Student' };
+const rx = () => /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*(?:\|([^{}]*))?\}\}/g;
+function valueOf(c, key) {
+  if (key === 'phone_number') return localPhone(c.phone_e164);
+  if (BASE.includes(key)) return String(c[key] ?? '').trim();
+  return String(c.custom_fields?.[key] ?? '').trim();
+}
+function renderFor(tpl, c) {
+  const missing = [];
+  const text = tpl.replace(rx(), (m, key, fb) => {
+    key = key.toLowerCase(); const v = valueOf(c, key);
+    if (v) return v; if (fb !== undefined) return fb.trim(); if (key in DEFAULT_FB) return DEFAULT_FB[key];
+    missing.push(key); return m;
+  });
+  return { text, missing };
+}
+function unknownKeys(tpl, defs) {
+  const ok = new Set([...BASE, ...defs.map(d => d.key)]); const bad = new Set();
+  for (const m of tpl.matchAll(rx())) if (!ok.has(m[1].toLowerCase())) bad.add(m[1]);
+  return [...bad];
+}
+const STOP_LINE = '\nReply STOP to opt out.';
+
+/* ---------- composer state ---------- */
+const blank = () => ({ id: null, name: '', body: '', sel: { contacts: [], groups: [], segments: [] }, names: { c: {}, g: {}, s: {} }, stop: false, res: null, resKey: '' });
+let cmp = blank(); let prov = null; let defs = [];
+const LS = 'lola_cmp_draft';
+const saveLocal = debounce(() => { try { localStorage.setItem(LS, JSON.stringify({ id: cmp.id, name: cmp.name, body: cmp.body, sel: cmp.sel, names: cmp.names, stop: cmp.stop, at: Date.now() })); } catch (e) {} }, 400);
+const clearLocal = () => { try { localStorage.removeItem(LS); } catch (e) {} };
+L.composeFrom = row => {
+  cmp = blank(); cmp.id = row.id || null; cmp.name = row.name || ''; cmp.body = row.body || '';
+  const rs = row.recipient_selection || {}; cmp.sel = { contacts: rs.contacts || [], groups: rs.groups || [], segments: rs.segments || [] };
+  cmp.names = rs.names || { c: {}, g: {}, s: {} }; cmp.stop = !!rs.stop;
+};
+
+/* ---------- recipients ---------- */
+const COLS = 'id,first_name,last_name,full_name,phone_e164,class,level,department,programme,custom_fields,consent_status,opted_out';
+async function fetchAll(buildQuery) {
+  const out = [];
+  for (let p = 0; ; p++) { const { data, error } = await buildQuery().order('id').range(p * 1000, p * 1000 + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; }
+  return out;
+}
+async function resolveRecipients() {
+  const { contacts, groups, segments } = cmp.sel; const map = new Map();
+  const add = rows => rows.forEach(r => map.set(r.id, r));
+  for (const ch of chunk(contacts, 150)) { const { data, error } = await sb.from('contacts').select(COLS).in('id', ch); if (error) throw error; add(data); }
+  for (const g of groups) {
+    const ids = []; for (let p = 0; ; p++) { const { data, error } = await sb.from('contact_group_members').select('contact_id').eq('group_id', g).order('contact_id').range(p * 1000, p * 1000 + 999); if (error) throw error; ids.push(...data.map(x => x.contact_id)); if (data.length < 1000) break; }
+    for (const ch of chunk(ids, 150)) { const { data, error } = await sb.from('contacts').select(COLS).in('id', ch); if (error) throw error; add(data); }
+  }
+  if (segments.length) {
+    const { data: segs } = await sb.from('smart_segments').select('id,rules').in('id', segments);
+    for (const s of segs || []) add(await fetchAll(() => L.applySegment(sb.from('contacts').select(COLS), s.rules)));
+  }
+  const all = [...map.values()];
+  const eligible = all.filter(c => c.consent_status === 'granted' && !c.opted_out);
+  return { all: all.length, eligible, excluded: all.length - eligible.length };
+}
+
+/* ---------- compute everything shown in the summary ---------- */
+function compute() {
+  const body = cmp.body + (cmp.stop ? STOP_LINE : '');
+  const res = cmp.res?.eligible || []; const price = prov?.price_per_segment ? Number(prov.price_per_segment) : null;
+  const unknown = unknownKeys(cmp.body, defs); let segs = 0; const missingBy = {}; const rendered = [];
+  for (const c of res) {
+    const r = renderFor(body, c); const info = smsInfo(r.text); segs += info.segs; r.missing.forEach(k => (missingBy[k] = (missingBy[k] || 0) + 1));
+    rendered.push({ c, text: r.text, info, missing: r.missing });
+  }
+  return { body, rendered, segs, unknown, missingBy, price, cost: price != null ? segs * price : null, base: smsInfo(body) };
+}
+
+async function viewComposer(v) {
+  const meta = await L.getMeta(); defs = meta.defs;
+  const [{ data: p }, { data: tpls }, { data: grps }, { data: segs }] = await Promise.all([
+    sb.from('sms_provider_settings').select('*').eq('is_active', true).maybeSingle(),
+    sb.from('message_templates').select('id,name,body').order('name'),
+    sb.from('contact_groups').select('id,name').order('name'), sb.from('smart_segments').select('id,name').order('name')]);
+  prov = p;
+  const editId = L.params.get('id');
+  if (editId && cmp.id !== editId) {
+    const { data: c, error } = await sb.from('campaigns').select('*').eq('id', editId).single();
+    if (error || !c) return toast('Draft not found.', 'err');
+    if (c.status !== 'draft') return toast('Only drafts can be edited.', 'err');
+    L.composeFrom(c);
+  } else if (!cmp.name && !cmp.body && !cmp.sel.groups.length && !cmp.sel.segments.length && !cmp.sel.contacts.length) {
+    try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && (d.body || d.name)) { L.composeFrom({ ...d, recipient_selection: { ...d.sel, names: d.names, stop: d.stop } }); cmp.id = d.id; toast('Restored your unsaved local draft.'); } } catch (e) {}
+  }
+  const phBtns = [...BASE, ...defs.map(d => d.key)].map(k => `<button type="button" data-ph="${k}">{{${k}}}</button>`).join('');
+  v.innerHTML = `
+  <div class="page-head"><div><h1>${cmp.id ? 'Edit draft' : 'SMS Composer'}</h1><p class="sub">Write, personalise and check your message before anything is sent.</p></div>
+    <button class="btn ghost sm" id="cNew">Start over</button></div>
+  <div class="grid2">
+   <div class="stack">
+    <div class="card stack">
+      <label>Campaign name<input id="cName" maxlength="100" value="${esc(cmp.name)}" placeholder="e.g. SRC campaign update"></label>
+      <div><b style="font-size:.85rem;color:var(--text2)">Recipients</b>
+        <div class="chips" id="cChips" style="margin:.4rem 0"></div>
+        <button class="btn ghost sm" id="cPick">${ic('plus')} Choose recipients</button></div>
+      <label>Message<textarea id="cBody" placeholder="Hello {{first_name}}, I am reaching out to share an important update with you.">${esc(cmp.body)}</textarea></label>
+      <div class="ph" id="cPh">${phBtns}</div>
+      <p class="sub" style="margin:0">Add a fallback like <code>{{first_name|Student}}</code>. Without one, <i>first_name</i> and <i>full_name</i> default to "Student"; other fields must have a value or a fallback.</p>
+      <div class="row"><select id="cTpl" style="flex:1;min-width:160px"><option value="">Use a template…</option>${(tpls || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><button class="btn ghost sm" id="cSaveTpl">Save as template</button></div>
+      <label class="check"><input type="checkbox" id="cStop" ${cmp.stop ? 'checked' : ''}> Add "Reply STOP to opt out." (you record opt-outs under Settings)</label>
+      <div class="counter" id="cCount"></div><div id="cWarn" class="stack"></div>
+    </div>
+    <div class="card"><h2>Preview as real recipients</h2><div id="cPrev"><p class="sub">Choose recipients and write a message to see up to five real previews.</p></div></div>
+   </div>
+   <div class="card stack sticky" id="cSum"></div>
+  </div>`;
+  const grpMap = Object.fromEntries((grps || []).map(g => [g.id, g.name])), segMap = Object.fromEntries((segs || []).map(s => [s.id, s.name]));
+  Object.assign(cmp.names.g, grpMap); Object.assign(cmp.names.s, segMap);
+
+  const chips = () => {
+    const { contacts, groups, segments } = cmp.sel;
+    $('#cChips').innerHTML = [...groups.map(i => `<span class="chip">List: ${esc(cmp.names.g[i] || '…')} <button data-rm="g:${i}" class="link" style="padding:0 0 0 .3rem;min-height:0" aria-label="Remove">×</button></span>`),
+      ...segments.map(i => `<span class="chip">Segment: ${esc(cmp.names.s[i] || '…')} <button data-rm="s:${i}" class="link" style="padding:0 0 0 .3rem;min-height:0" aria-label="Remove">×</button></span>`),
+      ...contacts.map(i => `<span class="chip">${esc(cmp.names.c[i] || 'Contact')} <button data-rm="c:${i}" class="link" style="padding:0 0 0 .3rem;min-height:0" aria-label="Remove">×</button></span>`)].join('') || '<span class="sub">No recipients chosen yet.</span>';
+  };
+  const draw = () => {
+    const x = compute(); const b = x.base;
+    $('#cCount').innerHTML = `<span><b>${fmt(b.chars)}</b> characters</span><span><b>${b.enc === 'GSM7' ? 'GSM-7' : 'Unicode'}</b> encoding</span><span><b>${b.segs}</b> segment${b.segs === 1 ? '' : 's'} (template)</span><span>limit ${b.single}/${b.multi}</span>`;
+    const w = [];
+    if (b.enc === 'UCS2') { const bc = badChars(x.body); w.push(`<div class="warn">Unicode characters (${esc(bc.join(' '))}) switch this message to Unicode: only 70 characters per SMS (67 when split), so it costs more. <button class="link" id="cFix">Replace smart quotes and dashes</button></div>`); }
+    if (x.unknown.length) w.push(`<div class="bad">Unknown placeholder: ${x.unknown.map(k => '{{' + esc(k) + '}}').join(', ')}. Fix before sending.</div>`);
+    const mk = Object.entries(x.missingBy); if (mk.length) w.push(`<div class="bad">Some recipients have no value for: ${mk.map(([k, n]) => `${esc(k)} (${n})`).join(', ')}. Add a fallback like {{${esc(mk[0][0])}|friend}} or remove them.</div>`);
+    $('#cWarn').innerHTML = w.join('');
+    const f = $('#cFix'); if (f) f.onclick = () => { cmp.body = fixChars(cmp.body); $('#cBody').value = cmp.body; changed(); };
+    const r = cmp.res; const need = [], prevList = []; const seen = new Set();
+    x.rendered.forEach(q => { if (prevList.length < 5 && !seen.has(q.text)) { seen.add(q.text); prevList.push(q); } });
+    $('#cPrev').innerHTML = prevList.length ? prevList.map(q => `<div class="prev">${esc(q.text)}<small>To ${esc(q.c.full_name || 'No name')} (${localPhone(q.c.phone_e164)}) · ${q.info.chars} chars · ${q.info.enc === 'GSM7' ? 'GSM-7' : 'Unicode'} · ${q.info.segs} segment${q.info.segs === 1 ? '' : 's'}</small></div>`).join('') : '<p class="sub">Choose recipients and write a message to see previews.</p>';
+    const bal = prov?.last_balance != null ? Number(prov.last_balance) : null;
+    const problems = !cmp.name.trim() ? 'Add a campaign name.' : !cmp.body.trim() ? 'Write a message.' : !r ? 'Choose recipients.' : !r.eligible.length ? 'No eligible recipients.' : x.unknown.length ? 'Fix unknown placeholders.' : mk.length ? 'Some recipients are missing fields.' : '';
+    const costTxt = x.cost != null ? 'GHS ' + x.cost.toFixed(2) + ' (estimate)' : 'Set price per segment in Settings';
+    $('#cSum').innerHTML = `<h2>Summary</h2>
+      <div class="kv"><span>Eligible recipients</span><b>${r ? fmt(r.eligible.length) : '—'}</b></div>
+      <div class="kv"><span>Excluded (no consent / opted out)</span><b>${r ? fmt(r.excluded) : '—'}</b></div>
+      <div class="kv"><span>Total SMS segments</span><b>${r ? fmt(x.segs) : '—'}</b></div>
+      <div class="kv"><span>Estimated credits</span><b>${r ? fmt(x.segs) : '—'}</b></div>
+      <div class="kv"><span>Estimated cost</span><b>${r ? costTxt : '—'}</b></div>
+      <div class="kv"><span>Last known balance</span><b>${bal != null ? fmt(bal) + (prov.balance_unit === 'ghs' ? ' GHS' : ' credits') : 'Unavailable'}</b></div>
+      ${r && bal != null && prov.balance_unit !== 'ghs' && x.segs > bal ? '<div class="bad">Estimated credits exceed your last known balance.</div>' : ''}
+      ${r && r.all > 0 && r.excluded > 0 ? `<div class="warn">${fmt(r.excluded)} selected contact(s) will be skipped because they have not consented or have opted out.</div>` : ''}
+      ${problems ? `<div class="warn">${esc(problems)}</div>` : ''}
+      <button class="btn ghost" id="cDraft">Save draft</button>
+      <button class="btn primary" id="cPrep" ${problems ? 'disabled' : ''}>Prepare &amp; review</button>
+      <p class="sub" style="margin:0">Nothing is sent from here. Sending needs a separate confirmation on the next screen.</p>`;
+    $('#cDraft').onclick = saveDraft; $('#cPrep').onclick = prepare;
+  };
+  const refreshRecipients = async () => {
+    const key = JSON.stringify(cmp.sel); if (key === cmp.resKey) return draw();
+    if (!cmp.sel.contacts.length && !cmp.sel.groups.length && !cmp.sel.segments.length) { cmp.res = null; cmp.resKey = key; return draw(); }
+    $('#cSum').innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    try { cmp.res = await resolveRecipients(); cmp.resKey = key; } catch (e) { cmp.res = null; toast(e.message || 'Could not load recipients', 'err'); }
+    draw();
+  };
+  const changed = () => { saveLocal(); draw(); };
+
+  chips(); await refreshRecipients();
+  $('#cName').oninput = e => { cmp.name = e.target.value; saveLocal(); draw(); };
+  $('#cBody').oninput = e => { cmp.body = e.target.value; changed(); };
+  $('#cStop').onchange = e => { cmp.stop = e.target.checked; changed(); };
+  $('#cPh').onclick = e => { const k = e.target.dataset.ph; if (!k) return; const ta = $('#cBody'); const s = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, s) + `{{${k}}}` + ta.value.slice(ta.selectionEnd ?? s); cmp.body = ta.value; ta.focus(); changed(); };
+  $('#cTpl').onchange = e => { const t = (tpls || []).find(x => x.id === e.target.value); if (t) { cmp.body = t.body; $('#cBody').value = t.body; changed(); } };
+  $('#cNew').onclick = async () => { if ((cmp.name || cmp.body) && !await confirmDialog('Start over?', 'The current unsaved composer content will be cleared.', 'Clear')) return; cmp = blank(); clearLocal(); location.hash = '#/composer'; viewComposer(v); };
+  $('#cChips').onclick = e => { const r = e.target.closest('[data-rm]')?.dataset.rm; if (!r) return; const [k, id] = r.split(':'); const key = { g: 'groups', s: 'segments', c: 'contacts' }[k]; cmp.sel[key] = cmp.sel[key].filter(x => x !== id); chips(); saveLocal(); refreshRecipients(); };
+  $('#cSaveTpl').onclick = () => {
+    if (!cmp.body.trim()) return toast('Write a message first.', 'err');
+    modal(`<h3>Save as template</h3><form id="tpF" class="stack"><label>Template name<input name="n" maxlength="80" value="${esc(cmp.name)}"></label><div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+    $('#tpF').onsubmit = async e => { e.preventDefault(); const n = e.target.elements.n.value.trim(); if (!n) return; const { error } = await sb.from('message_templates').insert({ name: n, body: cmp.body }); if (error) return toast(error.message, 'err'); L.audit('template_created', 'template', null, { name: n }); closeModal(); toast('Template saved.', 'ok'); viewComposer(v); };
+  };
+  $('#cPick').onclick = () => {
+    modal(`<h3>Choose recipients</h3><p class="sub">Only consented, not-opted-out contacts will receive messages.</p>
+      <h2>Manual lists</h2><div class="stack" style="margin:.5rem 0">${(grps || []).map(g => `<label class="check"><input type="checkbox" data-g="${g.id}" ${cmp.sel.groups.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('') || '<span class="sub">No lists yet.</span>'}</div>
+      <h2>Smart segments</h2><div class="stack" style="margin:.5rem 0">${(segs || []).map(s => `<label class="check"><input type="checkbox" data-s="${s.id}" ${cmp.sel.segments.includes(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="sub">No segments yet.</span>'}</div>
+      <h2>Individual contacts</h2><div class="searchbox" style="margin:.5rem 0">${ic('search')}<input id="pcQ" placeholder="Search by name or phone"></div><ul class="list sres" id="pcR"></ul>
+      <div class="row end" style="margin-top:1rem"><button class="btn primary" id="pcDone">Done</button></div>`);
+    $('#pcQ').oninput = debounce(async e => {
+      const s = safeQ(e.target.value); if (s.length < 2) { $('#pcR').innerHTML = ''; return; } const dg = s.replace(/\D/g, '').replace(/^0+/, '');
+      const { data } = await sb.from('contacts').select('id,full_name,phone_e164,consent_status,opted_out').or(`full_name.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(10);
+      $('#pcR').innerHTML = (data || []).map(c => `<li><span>${esc(c.full_name || 'No name')} <small>${localPhone(c.phone_e164)}${c.consent_status !== 'granted' || c.opted_out ? ' · not eligible' : ''}</small></span><button class="btn ghost sm" data-c="${c.id}" data-n="${esc(c.full_name || localPhone(c.phone_e164))}">${cmp.sel.contacts.includes(c.id) ? 'Added' : 'Add'}</button></li>`).join('') || '<li><span>No matches.</span></li>';
+    }, 300);
+    $('#pcR').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; if (!cmp.sel.contacts.includes(b.dataset.c)) { cmp.sel.contacts.push(b.dataset.c); cmp.names.c[b.dataset.c] = b.dataset.n; } b.textContent = 'Added'; };
+    $('#pcDone').onclick = () => {
+      cmp.sel.groups = $$('[data-g]:checked').map(x => x.dataset.g); cmp.sel.segments = $$('[data-s]:checked').map(x => x.dataset.s);
+      closeModal(); chips(); saveLocal(); refreshRecipients();
+    };
+  };
+
+  /* ----- persistence ----- */
+  async function persist() {
+    const row = { name: cmp.name.trim(), body: cmp.body, recipient_selection: { ...cmp.sel, names: cmp.names, stop: cmp.stop } };
+    if (cmp.id) { const { data, error } = await sb.from('campaigns').update(row).eq('id', cmp.id).eq('status', 'draft').select().single(); if (error) throw error; return data; }
+    const { data, error } = await sb.from('campaigns').insert(row).select().single(); if (error) throw error;
+    cmp.id = data.id; L.audit('campaign_created', 'campaign', data.id, { name: row.name }); return data;
+  }
+  async function saveDraft() {
+    if (!cmp.name.trim()) return toast('Add a campaign name first.', 'err');
+    if (!navigator.onLine) { saveLocal(); return toast('Offline: saved on this device only. Reconnect and save again.'); }
+    try { await persist(); clearLocal(); toast('Draft saved.', 'ok'); } catch (e) { toast(e.message, 'err'); }
+  }
+  async function prepare() {
+    if (!navigator.onLine) return toast('You are offline. Reconnect to prepare the campaign.', 'err');
+    const x = compute(); if (x.unknown.length || Object.keys(x.missingBy).length) return toast('Fix placeholder problems first.', 'err');
+    const btn = $('#cPrep'); btn.disabled = true; btn.textContent = 'Preparing…';
+    try {
+      const fresh = await resolveRecipients(); cmp.res = fresh; cmp.resKey = JSON.stringify(cmp.sel); const y = compute();
+      if (!y.rendered.length) throw new Error('No eligible recipients.');
+      const c = await persist();
+      const { error: de } = await sb.from('messages').delete().eq('campaign_id', c.id); if (de) throw de;
+      const rows = y.rendered.map(q => ({ campaign_id: c.id, contact_id: q.c.id, phone_e164: q.c.phone_e164, recipient_name: q.c.full_name, rendered_body: q.text, encoding: q.info.enc, char_count: q.info.chars, segments: q.info.segs }));
+      for (const ch of chunk(rows, 400)) { const { error } = await sb.from('messages').insert(ch); if (error) throw error; }
+      const { error: ue } = await sb.from('campaigns').update({ total_recipients: rows.length, total_segments: y.segs, estimated_cost: y.cost, prepared_at: new Date().toISOString() }).eq('id', c.id); if (ue) throw ue;
+      L.audit('campaign_prepared', 'campaign', c.id, { recipients: rows.length, segments: y.segs });
+      clearLocal(); const id = c.id; cmp = blank(); location.hash = '#/campaigns?id=' + id;
+    } catch (e) { toast(e.message || 'Could not prepare', 'err'); btn.disabled = false; btn.textContent = 'Prepare & review'; }
+  }
+  draw();
+}
+
+/* ---------- templates ---------- */
+const STARTERS = [
+  ['General campaign update', 'Hello {{first_name}}, I am reaching out to share an important update with you. Thank you for your support.'],
+  ['Event invitation', 'Hi {{first_name}}, you are invited to our event. Details: [date, time, venue]. We hope to see you there!'],
+  ['Student engagement', 'Hello {{first_name}}, we would love to hear from you. What matters most to {{level|students}} at ATU? Reply to this number.'],
+  ['Reminder', 'Reminder: {{first_name}}, [event] is happening on [day] at [time]. Please be there.'],
+  ['Appreciation message', 'Thank you, {{first_name}}, for your support. It means a lot to us.'],
+  ['Announcement', 'Announcement for {{department|all students}}: [message]. Thank you.']];
+async function viewTemplates(v) {
+  const { data, error } = await sb.from('message_templates').select('*').order('name'); if (error) throw error;
+  v.innerHTML = `<div class="page-head"><div><h1>Message Templates</h1><p class="sub">Reusable messages with {{placeholders}}.</p></div><div class="row"><button class="btn ghost sm" id="tStart">Add starter templates</button><button class="btn primary sm" id="tNew">${ic('plus')} New template</button></div></div>
+   <div class="card list-card">${data.length ? data.map(t => `<div class="item"><div class="top"><b>${esc(t.name)}</b><span class="row"><button class="btn primary sm" data-use="${t.id}">Use</button><button class="btn ghost sm" data-ed="${t.id}">Edit</button><button class="btn ghost sm" data-dup="${t.id}">Duplicate</button><button class="icon-btn" data-del="${t.id}" aria-label="Delete">${ic('trash')}</button></span></div><small style="white-space:pre-wrap">${esc(t.body)}</small></div>`).join('') : `<div class="empty">${ic('file')}<h3>No templates yet</h3><p>Create one, or add the starter set and edit it.</p></div>`}</div>`;
+  const form = t => {
+    modal(`<h3>${t ? 'Edit template' : 'New template'}</h3><form id="tF" class="stack"><label>Name<input name="n" maxlength="80" value="${esc(t?.name || '')}"></label><label>Message<textarea name="b">${esc(t?.body || '')}</textarea></label><div class="counter" id="tC"></div><div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+    const upd = () => { const i = smsInfo($('[name=b]').value); $('#tC').innerHTML = `<span><b>${i.chars}</b> chars</span><span><b>${i.enc === 'GSM7' ? 'GSM-7' : 'Unicode'}</b></span><span><b>${i.segs}</b> segment(s) before personalisation</span>`; };
+    $('[name=b]').oninput = upd; upd();
+    $('#tF').onsubmit = async e => { e.preventDefault(); const n = e.target.elements.n.value.trim(), b = e.target.elements.b.value; if (!n || !b.trim()) return toast('Name and message are required.', 'err');
+      const q = t ? sb.from('message_templates').update({ name: n, body: b }).eq('id', t.id) : sb.from('message_templates').insert({ name: n, body: b }); const { error: er } = await q; if (er) return toast(er.message, 'err');
+      L.audit(t ? 'template_edited' : 'template_created', 'template', t?.id, { name: n }); closeModal(); viewTemplates(v); };
+  };
+  $('#tNew').onclick = () => form(null);
+  $('#tStart').onclick = async () => { const have = new Set(data.map(t => t.name)); const rows = STARTERS.filter(s => !have.has(s[0])).map(s => ({ name: s[0], body: s[1] })); if (!rows.length) return toast('Starter templates are already added.'); await sb.from('message_templates').insert(rows); viewTemplates(v); };
+  v.onclick = async e => {
+    const b = e.target.closest('[data-use],[data-ed],[data-dup],[data-del]'); if (!b) return; const id = b.dataset.use || b.dataset.ed || b.dataset.dup || b.dataset.del; const t = data.find(x => x.id === id);
+    if (b.dataset.use) { cmp = blank(); cmp.body = t.body; location.hash = '#/composer'; }
+    else if (b.dataset.ed) form(t);
+    else if (b.dataset.dup) { await sb.from('message_templates').insert({ name: t.name + ' (copy)', body: t.body }); viewTemplates(v); }
+    else if (await confirmDialog('Delete template?', `"${t.name}" will be removed.`, 'Delete')) { await sb.from('message_templates').delete().eq('id', id); L.audit('template_deleted', 'template', id, { name: t.name }); viewTemplates(v); }
+  };
+}
+
+L.sms = { smsInfo, fixChars, renderFor };
+L.views.composer = viewComposer; L.views.templates = viewTemplates;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const L = window.LOLA, sb = L.sb; if (!sb) return;
+const { esc, fmt, ic, toast, confirmDialog } = L;
+const { $, $$, chunk, debounce, csvCell, download, modal, closeModal, today, errBox, localPhone } = L.util;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const STATUS = { draft: 'Draft', scheduled: 'Scheduled', sending: 'Sending', paused: 'Paused', submitted: 'Submitted', partially_delivered: 'Partially delivered', delivered: 'Delivered', failed: 'Failed', cancelled: 'Cancelled' };
+const MSG_STATUS = { queued: 'Queued', submitting: 'Submitting', submitted: 'Submitted', delivered: 'Delivered', failed: 'Failed', pending: 'Pending', unknown: 'Unknown', uncertain: 'Unconfirmed', skipped: 'Skipped' };
+const when = d => d ? new Date(d).toLocaleString('en-GH', { timeZone: 'Africa/Accra', dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const chip = s => `<span class="chip ${s}">${STATUS[s] || MSG_STATUS[s] || s}</span>`;
+L.fmtTime = when; L.statusChip = chip; L.MSG_STATUS = MSG_STATUS;
+
+/* ---------- secure backend calls ---------- */
+async function api(action, payload = {}) {
+  const { data, error } = await sb.functions.invoke('lola-api', { body: { action, ...payload } });
+  if (error) {
+    let msg = error.message || 'Request failed';
+    try { const j = await error.context.json(); if (j?.error) msg = j.error; } catch (e) {}
+    if (/Failed to send a request|fetch/i.test(msg)) msg = 'Could not reach the LOLA server function. Is "lola-api" deployed?';
+    throw new Error(msg);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+L.api = api;
+
+/* ---------- campaign list ---------- */
+let cf = { status: '', q: '', page: 0 };
+async function viewCampaigns(v) {
+  const id = L.params.get('id'); if (id) return viewDetail(v, id);
+  const filters = [['', 'All'], ['draft', 'Drafts'], ['scheduled', 'Scheduled'], ['sending', 'Sending'], ['submitted', 'Submitted'], ['delivered', 'Delivered'], ['failed', 'Failed'], ['cancelled', 'Cancelled']];
+  v.innerHTML = `<div class="page-head"><div><h1>Campaigns</h1><p class="sub" id="kSub">&nbsp;</p></div><a class="btn primary sm" href="#/composer">${ic('plus')} New campaign</a></div>
+    <div class="card filters"><div class="searchbox">${ic('search')}<input id="kQ" type="search" placeholder="Search campaigns" value="${esc(cf.q)}"></div>
+    <div class="pills">${filters.map(([k, l]) => `<button class="pill ${cf.status === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
+    <div class="card list-card" id="kList"></div><div class="pager" id="kPg"></div>`;
+  $('#kQ').oninput = debounce(e => { cf.q = e.target.value.trim(); cf.page = 0; load(); }, 300);
+  $$('.pill', v).forEach(b => b.onclick = () => { cf.status = b.dataset.k; cf.page = 0; $$('.pill', v).forEach(x => x.classList.toggle('on', x === b)); load(); });
+  async function load() {
+    let q = sb.from('campaigns').select('*', { count: 'exact' });
+    if (cf.status) q = q.eq('status', cf.status); if (cf.q) q = q.ilike('name', `%${cf.q.replace(/[%,()*]/g, ' ')}%`);
+    const { data, count, error } = await q.order('created_at', { ascending: false }).range(cf.page * 20, cf.page * 20 + 19);
+    if (error) return $('#kList').innerHTML = errBox(error);
+    $('#kSub').textContent = fmt(count) + ' campaign' + (count === 1 ? '' : 's');
+    $('#kList').innerHTML = data.length ? data.map(c => `<a class="item" href="#/campaigns?id=${c.id}"><div class="top"><b>${esc(c.name)}</b>${chip(c.status)}</div>
+      <small>${fmt(c.total_recipients)} recipients · ${fmt(c.total_segments)} segments · ${c.status === 'scheduled' ? 'Starts ' + when(c.scheduled_at) : 'Created ' + when(c.created_at)}</small>
+      ${c.submitted_count ? `<small>${fmt(c.submitted_count)} submitted · ${fmt(c.delivered_count)} delivered · ${fmt(c.failed_count)} failed</small>` : ''}</a>`).join('')
+      : `<div class="empty">${ic('send')}<h3>No campaigns</h3><p>Write your first message in the SMS Composer.</p><a class="btn primary sm" href="#/composer">Open composer</a></div>`;
+    const pages = Math.max(1, Math.ceil(count / 20));
+    $('#kPg').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="kP" ${cf.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">Page ${cf.page + 1} of ${pages}</span><button class="btn ghost sm" id="kN" ${cf.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : '';
+    if (pages > 1) { $('#kP').onclick = () => { cf.page--; load(); }; $('#kN').onclick = () => { cf.page++; load(); }; }
+  }
+  await load();
+}
+
+/* ---------- campaign detail ---------- */
+let loopOn = false, poll = null; let mf = { status: '', q: '', page: 0 };
+async function counts(id) {
+  const c = s => sb.from('messages').select('id', { count: 'exact', head: true }).eq('campaign_id', id).in('status', s).then(r => r.count || 0);
+  const [queued, uncertain, skipped, pending] = await Promise.all([c(['queued', 'submitting']), c(['uncertain']), c(['skipped']), c(['submitted', 'pending', 'unknown'])]);
+  return { queued, uncertain, skipped, pending };
+}
+async function viewDetail(v, id) {
+  clearInterval(poll); mf = { status: '', q: '', page: 0 };
+  const draw = async () => {
+    const { data: c, error } = await sb.from('campaigns').select('*').eq('id', id).single();
+    if (error || !c) { v.innerHTML = errBox(error || 'Campaign not found'); return; }
+    const n = await counts(id); const total = c.total_recipients || 0;
+    const done = c.submitted_count + c.failed_count + n.skipped; const pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+    const prepared = !!c.prepared_at && total > 0;
+    const st = c.status; const btns = [];
+    if (st === 'draft') { btns.push(`<a class="btn ghost" href="#/composer?id=${c.id}">Edit in composer</a>`); if (prepared) btns.push(`<button class="btn ghost" id="aSched">Schedule</button><button class="btn primary" id="aSend">Review &amp; send</button>`); }
+    if (st === 'scheduled') btns.push(`<button class="btn ghost" id="aTime">Change time</button><button class="btn ghost" id="aBack">Edit content</button><button class="btn ghost" id="aCancel">Cancel schedule</button><button class="btn primary" id="aSend">Send now</button>`);
+    if (st === 'sending') btns.push(`<button class="btn ghost" id="aPause">Pause</button><button class="btn primary" id="aResume">Continue sending</button>`);
+    if (st === 'paused') btns.push(`<button class="btn primary" id="aResume">Resume</button><button class="btn ghost" id="aCancel">Cancel campaign</button>`);
+    if (['submitted', 'partially_delivered', 'delivered', 'failed'].includes(st)) btns.push(`<button class="btn ghost" id="aRefresh">Check delivery</button>`);
+    btns.push(`<button class="btn ghost" id="aExport">${ic('download')} Report</button><button class="btn ghost" id="aDup">Duplicate</button>`);
+    if (['draft', 'cancelled'].includes(st) || (st === 'failed' && !c.submitted_count)) btns.push(`<button class="btn ghost" id="aDel">${ic('trash')} Delete</button>`);
+    const card = (l, x, f = '') => `<div class="card stat"><div class="lab">${l}</div><div class="num mono">${x}</div><div class="foot">${f}</div></div>`;
+    v.innerHTML = `<div class="page-head"><div><a class="link" href="#/campaigns" style="padding:0">← Campaigns</a><h1>${esc(c.name)}</h1><p class="sub">${chip(st)} ${st === 'scheduled' ? 'Starts ' + when(c.scheduled_at) + ' (Ghana time)' : 'Created ' + when(c.created_at)}</p></div></div>
+      ${c.last_error ? `<div class="bad" style="margin-bottom:1rem">${esc(c.last_error)}</div>` : ''}
+      ${n.uncertain ? `<div class="warn" style="margin-bottom:1rem"><b>${n.uncertain} message(s) have no confirmation from the provider.</b> They were NOT resent automatically. Use "Check delivery" first (messages with a provider ID are looked up). For those with no ID, check your Arkesel dashboard, then choose: <span class="row" style="margin-top:.5rem"><button class="btn ghost sm" id="uFail">Mark as failed</button><button class="btn ghost sm" id="uQueue">Re-queue to send again</button></span></div>` : ''}
+      <div class="cards">${card('Recipients', fmt(total))}${card('SMS segments', fmt(c.total_segments), c.estimated_cost != null ? 'Est. GHS ' + Number(c.estimated_cost).toFixed(2) : 'Cost estimate unavailable')}${card('Submitted', fmt(c.submitted_count), 'Accepted by provider')}${card('Delivered', fmt(c.delivered_count), 'Confirmed')}${card('Failed', fmt(c.failed_count))}${card('Waiting', fmt(n.queued + n.pending), `${fmt(n.queued)} queued · ${fmt(n.pending)} pending`)}</div>
+      <div class="card" style="margin-bottom:.8rem"><div class="row" style="justify-content:space-between"><b>Progress ${pct}%</b><span class="sub">${c.send_mode === 'batch' ? `Batch ${c.current_batch} of ${c.total_batches || '—'} · ${c.batch_size} per batch · ${c.batch_pause_seconds}s pause` : 'Immediate sending'}</span></div><div class="bar" style="margin-top:.5rem"><i style="width:${pct}%"></i></div>
+        <p class="sub" style="margin:.6rem 0 0">${fmt(n.queued)} remaining${n.skipped ? ` · ${fmt(n.skipped)} skipped` : ''}${c.actual_cost != null ? ` · actual balance change ${Number(c.actual_cost)}` : ''}</p></div>
+      <div class="row" style="margin-bottom:1rem">${btns.join('')}</div>
+      <div class="card" style="margin-bottom:.8rem"><h2>Message template</h2><div class="prev">${esc(c.body)}</div></div>
+      <div class="card list-card"><div style="padding:1rem 1rem .4rem"><h2>Messages</h2><div class="pills" style="margin-top:.6rem">${['', 'queued', 'submitted', 'pending', 'delivered', 'failed', 'uncertain', 'skipped'].map(s => `<button class="pill ${mf.status === s ? 'on' : ''}" data-ms="${s}">${s ? MSG_STATUS[s] : 'All'}</button>`).join('')}</div>
+        <div class="searchbox" style="margin-top:.6rem">${ic('search')}<input id="mQ" placeholder="Search phone number"></div></div><div id="mList"></div><div class="pager" id="mPg" style="padding:0 1rem 1rem"></div></div>`;
+    bind(c, prepared); loadMsgs(c.id); return c;
+  };
+  const bind = (c, prepared) => {
+    const on = (i, f) => { const e = $(i); if (e) e.onclick = f; };
+    on('#aSend', () => reviewSend(c)); on('#aSched', () => scheduleModal(c, false)); on('#aTime', () => scheduleModal(c, true));
+    on('#aBack', async () => { if (!await confirmDialog('Edit content?', 'The campaign returns to draft and must be prepared and scheduled again.', 'Edit')) return; await sb.from('campaigns').update({ status: 'draft', scheduled_at: null, prepared_at: null }).eq('id', c.id).eq('status', 'scheduled'); L.audit('campaign_unscheduled', 'campaign', c.id); location.hash = '#/composer?id=' + c.id; });
+    on('#aCancel', async () => { if (!await confirmDialog('Cancel campaign?', 'Unsent messages will be skipped. This cannot be undone.', 'Cancel campaign')) return; try { await api('cancel', { campaign_id: c.id }); toast('Campaign cancelled.', 'ok'); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aPause', async () => { try { await api('pause', { campaign_id: c.id }); toast('Pausing after the current batch.'); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aResume', async () => { if (!navigator.onLine) return toast('You are offline.', 'err'); try { if (c.status === 'paused') { toast('Resuming…'); const r = await api('resume', { campaign_id: c.id }); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); } else return runLoop(c.id, draw); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aRefresh', async () => { try { toast('Checking with the provider…'); const r = await api('refresh', { campaign_id: c.id }); toast(`Checked ${r.checked} of ${r.total} messages.`, 'ok'); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aExport', () => exportReport(c));
+    on('#aDup', () => duplicate(c));
+    on('#aDel', async () => { if (!await confirmDialog('Delete campaign?', 'The draft and its prepared messages will be removed.', 'Delete')) return; const { error } = await sb.from('campaigns').delete().eq('id', c.id); if (error) return toast(error.message, 'err'); L.audit('campaign_deleted', 'campaign', c.id, { name: c.name }); location.hash = '#/campaigns'; });
+    const un = to => async () => { if (!await confirmDialog(to === 'queued' ? 'Re-queue these messages?' : 'Mark as failed?', to === 'queued' ? 'Only do this if you confirmed in your Arkesel dashboard that they were NOT sent. Otherwise people may get the message twice. The campaign will be paused so you can resume it.' : 'They will be recorded as failed and will not be resent.', 'Confirm')) return; try { await api('resolve_uncertain', { campaign_id: c.id, to }); } catch (e) { toast(e.message, 'err'); } draw(); };
+    on('#uFail', un('failed')); on('#uQueue', un('queued'));
+    $$('[data-ms]', v).forEach(b => b.onclick = () => { mf.status = b.dataset.ms; mf.page = 0; $$('[data-ms]', v).forEach(x => x.classList.toggle('on', x === b)); loadMsgs(c.id); });
+    $('#mQ').oninput = debounce(e => { mf.q = e.target.value.replace(/\D/g, ''); mf.page = 0; loadMsgs(c.id); }, 300);
+  };
+  const loadMsgs = async cid => {
+    let q = sb.from('messages').select('*', { count: 'exact' }).eq('campaign_id', cid);
+    if (mf.status) q = q.eq('status', mf.status); if (mf.q.length >= 3) q = q.ilike('phone_e164', `%${mf.q.replace(/^0+/, '')}%`);
+    const { data, count, error } = await q.order('created_at').order('id').range(mf.page * 25, mf.page * 25 + 24);
+    const box = $('#mList'); if (!box) return; if (error) return box.innerHTML = errBox(error);
+    box.innerHTML = data.length ? data.map(m => `<div class="item"><div class="top"><span><b>${esc(m.recipient_name || 'No name')}</b> <small>${localPhone(m.phone_e164)}</small></span>${chip(m.status)}</div><small>${esc(m.rendered_body)}</small>${m.failure_reason ? `<small style="color:var(--bad)">${esc(m.failure_reason)}</small>` : ''}</div>`).join('') : '<div class="empty">No messages match.</div>';
+    const pages = Math.max(1, Math.ceil(count / 25)); $('#mPg').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="mP" ${mf.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">Page ${mf.page + 1} of ${pages}</span><button class="btn ghost sm" id="mN" ${mf.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : '';
+    if (pages > 1) { $('#mP').onclick = () => { mf.page--; loadMsgs(cid); }; $('#mN').onclick = () => { mf.page++; loadMsgs(cid); }; }
+  };
+  const c = await draw();
+  poll = setInterval(() => { if (!$('#mList')) return clearInterval(poll); if (!loopOn && c && ['sending', 'submitted', 'partially_delivered'].includes(c.status) && navigator.onLine) draw(); }, 20000);
+}
+
+/* ---------- review + send ---------- */
+async function reviewSend(c) {
+  if (!navigator.onLine) return toast('You are offline. Sending needs an internet connection.', 'err');
+  toast('Checking your balance…');
+  let bal = null, unit = 'credits', err = '';
+  try { const b = await api('balance'); bal = b.balance; unit = b.unit; } catch (e) { err = e.message; }
+  const { data: p } = await sb.from('sms_provider_settings').select('*').eq('is_active', true).maybeSingle();
+  const price = p?.price_per_segment ? Number(p.price_per_segment) : null; const need = unit === 'ghs' ? (price ? c.total_segments * price : null) : c.total_segments;
+  const short = bal != null && need != null && bal < need; const noSender = !p?.sender_id;
+  modal(`<h3>Review before sending</h3>
+    <div class="kvs"><div class="kv"><span>Campaign</span><b>${esc(c.name)}</b></div><div class="kv"><span>Recipients</span><b>${fmt(c.total_recipients)}</b></div><div class="kv"><span>SMS segments</span><b>${fmt(c.total_segments)}</b></div>
+    <div class="kv"><span>Sender ID</span><b>${esc(p?.sender_id || 'NOT SET')}</b></div>
+    <div class="kv"><span>Estimated cost</span><b>${price != null ? 'GHS ' + (c.total_segments * price).toFixed(2) : 'Unknown (no price set)'}</b></div>
+    <div class="kv"><span>Balance now</span><b>${bal != null ? fmt(bal) + (unit === 'ghs' ? ' GHS' : ' credits') : 'Unavailable'}</b></div></div>
+    ${err ? `<div class="warn" style="margin-top:.6rem">Balance check failed: ${esc(err)}</div>` : ''}${bal == null && !err ? '<div class="warn" style="margin-top:.6rem">The provider did not return a balance. Sending can still proceed, but credits are not verified.</div>' : ''}
+    ${short ? `<div class="bad" style="margin-top:.6rem">Insufficient balance: about ${fmt(need)} needed, ${fmt(bal)} available. Sending is blocked.</div>` : ''}${noSender ? '<div class="bad" style="margin-top:.6rem">Set your Sender ID in Settings first.</div>' : ''}
+    <div class="prev">${esc(c.body)}</div>
+    <form id="rvF" class="stack" style="margin-top:.8rem"><label>Sending method<select name="mode"><option value="immediate">Immediate (send everything now)</option><option value="batch" ${c.send_mode === 'batch' ? 'selected' : ''}>In batches</option></select></label>
+      <div class="fgrid2" id="rvB" ${c.send_mode === 'batch' ? '' : 'hidden'}><label>Messages per batch (1 to 400)<input name="size" type="number" min="1" max="400" value="${c.batch_size || 50}"></label><label>Pause between batches (seconds)<input name="pause" type="number" min="0" max="3600" value="${c.batch_pause_seconds || 30}"></label></div>
+      <label class="check"><input type="checkbox" name="ok"> I have checked the message, recipients and cost, and I want to send now.</label>
+      <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" ${short || noSender ? 'disabled' : ''}>Send campaign</button></div></form>`);
+  const f = $('#rvF'); f.elements.mode.onchange = e => { $('#rvB').hidden = e.target.value !== 'batch'; };
+  f.onsubmit = async e => {
+    e.preventDefault(); if (!f.elements.ok.checked) return toast('Tick the confirmation box first.', 'err'); if (!navigator.onLine) return toast('You are offline.', 'err');
+    const mode = f.elements.mode.value, size = Math.min(400, Math.max(1, Number(f.elements.size.value) || 50)), pause = Math.max(0, Number(f.elements.pause.value) || 0);
+    if (!await confirmDialog('Send now?', `${fmt(c.total_recipients)} people will receive this message. This cannot be undone.`, 'Send')) return;
+    const { error } = await sb.from('campaigns').update({ send_mode: mode, batch_size: mode === 'batch' ? size : null, batch_pause_seconds: mode === 'batch' ? pause : 0, total_batches: mode === 'batch' ? Math.ceil(c.total_recipients / size) : 1 }).eq('id', c.id).in('status', ['draft', 'scheduled']);
+    if (error) return toast(error.message, 'err');
+    closeModal();
+    try { toast('Sending started…'); const r = await api('start', { campaign_id: c.id }); L.audit('campaign_send_confirmed', 'campaign', c.id, { mode }); if (!r.done && r.status === 'sending') return runLoop(c.id, () => viewDetail($('#view'), c.id)); }
+    catch (er) { toast(er.message, 'err'); }
+    viewDetail($('#view'), c.id);
+  };
+}
+
+async function runLoop(id, redraw) {
+  if (loopOn) return; loopOn = true; let n = 0;
+  try {
+    for (;;) {
+      if (!navigator.onLine) { toast('Offline: sending paused. Press Resume when you are back online.', 'err'); break; }
+      if (!$('#mList')) break; // user navigated away: loop stops, campaign stays sending; they can resume
+      const r = await api('continue', { campaign_id: id });
+      const bar = $('.bar i'); if (bar && r.total) bar.style.width = Math.min(100, Math.round((r.submitted + r.failed) / r.total * 100)) + '%';
+      if (++n % 3 === 0) redraw();
+      if (r.done || r.status !== 'sending') break;
+      if (r.wait > 0) { toast(`Next batch in ${r.wait}s…`); await sleep(r.wait * 1000); }
+    }
+  } catch (e) { toast(e.message, 'err'); } finally { loopOn = false; redraw(); }
+}
+
+/* ---------- schedule / duplicate / export ---------- */
+function scheduleModal(c, changing) {
+  const min = new Date(Date.now() + 5 * 60000).toISOString().slice(0, 16); const cur = c.scheduled_at ? new Date(c.scheduled_at).toISOString().slice(0, 16) : '';
+  modal(`<h3>${changing ? 'Change schedule' : 'Schedule campaign'}</h3><form id="scF" class="stack"><label>Date and time (Ghana time, GMT)<input type="datetime-local" name="t" min="${min}" value="${cur}" required></label>
+    <p class="sub" style="margin:0">The server scheduler sends it automatically at this time. It can never send twice. Make sure your balance is topped up by then.</p>
+    <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${changing ? 'Update' : 'Schedule'}</button></div></form>`);
+  $('#scF').onsubmit = async e => {
+    e.preventDefault(); const t = new Date(e.target.elements.t.value + ':00Z'); if (isNaN(t) || t.getTime() < Date.now() + 120000) return toast('Pick a time at least a few minutes ahead.', 'err');
+    const { data, error } = await sb.from('campaigns').update({ status: 'scheduled', scheduled_at: t.toISOString(), driver: 'server' }).eq('id', c.id).in('status', ['draft', 'scheduled']).is('claimed_at', null).select('id');
+    if (error || !data?.length) return toast(error?.message || 'Could not schedule (already started?).', 'err');
+    L.audit(changing ? 'campaign_rescheduled' : 'campaign_scheduled', 'campaign', c.id, { at: t.toISOString() }); closeModal(); toast('Scheduled.', 'ok'); viewDetail($('#view'), c.id);
+  };
+}
+async function duplicate(c) {
+  const { data, error } = await sb.from('campaigns').insert({ name: c.name + ' (copy)', body: c.body, recipient_selection: c.recipient_selection }).select().single();
+  if (error) return toast(error.message, 'err'); L.audit('campaign_duplicated', 'campaign', data.id, { from: c.id }); location.hash = '#/composer?id=' + data.id;
+}
+async function exportReport(c) {
+  toast('Preparing report…'); const rows = [];
+  for (let p = 0; ; p++) { const { data, error } = await sb.from('messages').select('*').eq('campaign_id', c.id).order('created_at').order('id').range(p * 1000, p * 1000 + 999); if (error) return toast(error.message, 'err'); rows.push(...data); if (data.length < 1000) break; }
+  const head = ['recipient', 'phone', 'message', 'status', 'segments', 'encoding', 'submitted_at', 'delivered_at', 'provider_message_id', 'failure_reason'];
+  const lines = [head.join(',')].concat(rows.map(m => [m.recipient_name, m.phone_e164, m.rendered_body, m.status, m.segments, m.encoding, m.submitted_at, m.delivered_at, m.provider_message_id, m.failure_reason].map(csvCell).join(',')));
+  download(`lola-campaign-${c.name.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}-${today()}.csv`, lines.join('\r\n')); L.audit('campaign_exported', 'campaign', c.id, { rows: rows.length });
+}
+
+/* ---------- scheduled view ---------- */
+async function viewScheduled(v) {
+  const { data, error } = await sb.from('campaigns').select('*').eq('status', 'scheduled').order('scheduled_at'); if (error) throw error;
+  v.innerHTML = `<div class="page-head"><div><h1>Scheduled Messages</h1><p class="sub">All times are Ghana time (Africa/Accra). Campaigns are sent by the server scheduler, so you don't need to keep the app open.</p></div></div>
+    <div class="card list-card">${data.length ? data.map(c => { const mins = Math.round((new Date(c.scheduled_at) - Date.now()) / 60000); const eta = mins < 0 ? 'Due now' : mins < 60 ? `in ${mins} min` : mins < 2880 ? `in ${Math.round(mins / 60)} h` : `in ${Math.round(mins / 1440)} days`;
+      return `<a class="item" href="#/campaigns?id=${c.id}"><div class="top"><b>${esc(c.name)}</b>${chip('scheduled')}</div><small>${when(c.scheduled_at)} · ${eta}</small><small>${fmt(c.total_recipients)} recipients · ${fmt(c.total_segments)} segments</small></a>`; }).join('')
+      : `<div class="empty">${ic('clock')}<h3>Nothing scheduled</h3><p>Prepare a campaign, then choose Schedule.</p></div>`}</div>`;
+}
+
+L.views.campaigns = viewCampaigns; L.views.scheduled = viewScheduled;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const L = window.LOLA, sb = L.sb; if (!sb) return;
+const { esc, fmt, ic, toast, confirmDialog } = L;
+const { $, $$, chunk, debounce, csvCell, download, modal, closeModal, today, safeQ, errBox, localPhone } = L.util;
+const when = L.fmtTime, chip = L.statusChip, MS = L.MSG_STATUS;
+const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(d).toLocaleDateString('en-GH'); };
+
+/* ---------- delivery reports ---------- */
+let rf = { campaign: '', status: '', q: '', page: 0 };
+async function viewReports(v) {
+  const { data: camps } = await sb.from('campaigns').select('id,name').neq('status', 'draft').order('created_at', { ascending: false }).limit(100);
+  v.innerHTML = `<div class="page-head"><div><h1>Delivery Reports</h1><p class="sub">"Submitted" only means the provider accepted it. Only "Delivered" is confirmation.</p></div>
+    <div class="row"><button class="btn ghost sm" id="rRef">Refresh from provider</button><button class="btn ghost sm" id="rCsv">${ic('download')} CSV</button><button class="btn ghost sm" id="rXls">${ic('download')} Excel</button></div></div>
+    <div class="card filters"><div class="fgrid2"><select id="rC"><option value="">All campaigns</option>${(camps || []).map(c => `<option value="${c.id}" ${rf.campaign === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <select id="rS"><option value="">All statuses</option>${Object.entries(MS).map(([k, l]) => `<option value="${k}" ${rf.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="searchbox">${ic('search')}<input id="rQ" placeholder="Search phone number" value="${esc(rf.q)}"></div></div>
+    <div class="card list-card" id="rL"></div><div class="pager" id="rP"></div>`;
+  const q0 = () => { let q = sb.from('messages').select('*, campaigns(name)', { count: 'exact' }); if (rf.campaign) q = q.eq('campaign_id', rf.campaign); if (rf.status) q = q.eq('status', rf.status); if (rf.q.length >= 3) q = q.ilike('phone_e164', `%${rf.q.replace(/^0+/, '')}%`); return q; };
+  const load = async () => {
+    const { data, count, error } = await q0().order('created_at', { ascending: false }).order('id').range(rf.page * 25, rf.page * 25 + 24);
+    if (error) return $('#rL').innerHTML = errBox(error);
+    $('#rL').innerHTML = data.length ? data.map(m => `<div class="item"><div class="top"><span><b>${esc(m.recipient_name || 'No name')}</b> <small>${localPhone(m.phone_e164)}</small></span>${chip(m.status)}</div>
+      <small>${esc(m.campaigns?.name || '')} · Submitted ${when(m.submitted_at)}${m.delivered_at ? ' · Delivered ' + when(m.delivered_at) : ''}</small><small>${esc(m.rendered_body)}</small>
+      ${m.provider_message_id ? `<small class="mono">Provider ID: ${esc(m.provider_message_id)}</small>` : ''}${m.failure_reason ? `<small style="color:var(--bad)">${esc(m.failure_reason)}</small>` : ''}</div>`).join('')
+      : `<div class="empty">${ic('check')}<h3>No messages</h3><p>Reports appear after you send a campaign.</p></div>`;
+    const pages = Math.max(1, Math.ceil(count / 25)); $('#rP').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="rPv" ${rf.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">${fmt(count)} messages · page ${rf.page + 1} of ${pages}</span><button class="btn ghost sm" id="rNx" ${rf.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : `<span class="sub">${fmt(count)} messages</span>`;
+    if (pages > 1) { $('#rPv').onclick = () => { rf.page--; load(); }; $('#rNx').onclick = () => { rf.page++; load(); }; }
+  };
+  $('#rC').onchange = e => { rf.campaign = e.target.value; rf.page = 0; load(); }; $('#rS').onchange = e => { rf.status = e.target.value; rf.page = 0; load(); };
+  $('#rQ').oninput = debounce(e => { rf.q = e.target.value.replace(/\D/g, ''); rf.page = 0; load(); }, 300);
+  $('#rRef').onclick = async () => { try { toast('Checking with the provider…'); const r = await L.api('refresh', rf.campaign ? { campaign_id: rf.campaign } : {}); toast(`Checked ${r.checked} of ${r.total} messages.`, 'ok'); load(); } catch (e) { toast(e.message, 'err'); } };
+  const all = async () => { const rows = []; for (let p = 0; ; p++) { const { data, error } = await q0().order('created_at').order('id').range(p * 1000, p * 1000 + 999); if (error) throw error; rows.push(...data); if (data.length < 1000) break; } return rows.map(m => ({ Recipient: m.recipient_name, Phone: m.phone_e164, Campaign: m.campaigns?.name, Message: m.rendered_body, Submitted: m.submitted_at, Status: m.status, Delivered: m.delivered_at, 'Provider ID': m.provider_message_id, 'Failure reason': m.failure_reason })); };
+  $('#rCsv').onclick = async () => { try { const r = await all(); if (!r.length) return toast('Nothing to export.', 'err'); download(`lola-delivery-${today()}.csv`, [Object.keys(r[0]).join(',')].concat(r.map(o => Object.values(o).map(csvCell).join(','))).join('\r\n')); L.audit('report_exported', 'report', null, { rows: r.length, format: 'csv' }); } catch (e) { toast(e.message, 'err'); } };
+  $('#rXls').onclick = async () => { try { if (typeof XLSX === 'undefined') return toast('Excel library not loaded.', 'err'); const r = await all(); if (!r.length) return toast('Nothing to export.', 'err'); const ws = XLSX.utils.json_to_sheet(r.map(o => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === 'string' && /^[=+\-@]/.test(x) ? "'" + x : x])))); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Delivery'); XLSX.writeFile(wb, `lola-delivery-${today()}.xlsx`); L.audit('report_exported', 'report', null, { rows: r.length, format: 'xlsx' }); } catch (e) { toast(e.message, 'err'); } };
+  load();
+}
+
+/* ---------- credits ---------- */
+async function viewCredits(v) {
+  const [{ data: p }, { data: cs }, { data: tx }, { data: last }] = await Promise.all([
+    sb.from('sms_provider_settings').select('*').eq('is_active', true).maybeSingle(),
+    sb.from('campaigns').select('id,name,status,total_segments,estimated_cost,actual_cost,submitted_count,submitted_at,created_at').in('status', ['sending', 'submitted', 'partially_delivered', 'delivered', 'failed']).order('created_at', { ascending: false }).limit(50),
+    sb.from('credit_transactions').select('*').eq('kind', 'campaign_usage').order('created_at', { ascending: false }).limit(1),
+    sb.from('campaigns').select('total_segments,estimated_cost,name').eq('status', 'draft').not('prepared_at', 'is', null).order('created_at', { ascending: false }).limit(1)]);
+  const price = p?.price_per_segment ? Number(p.price_per_segment) : null; const unit = p?.balance_unit === 'ghs' ? 'GHS' : 'credits';
+  const segs = (cs || []).reduce((a, c) => a + (c.total_segments || 0), 0); const costs = (cs || []).map(c => c.actual_cost != null ? Number(c.actual_cost) : c.estimated_cost != null ? Number(c.estimated_cost) : null).filter(x => x != null);
+  const avg = costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : null; const next = last?.[0];
+  const card = (l, x, f = '') => `<div class="card stat"><div class="lab">${l}</div><div class="num mono">${x}</div><div class="foot">${f}</div></div>`;
+  v.innerHTML = `<div class="page-head"><div><h1>Credit Management</h1><p class="sub">Balance comes straight from your SMS provider. Cost figures are estimates unless marked actual.</p></div><button class="btn primary sm" id="crRef">Refresh balance</button></div>
+    <div class="cards">${card('SMS balance', p?.last_balance != null ? fmt(p.last_balance) : 'Unavailable', p?.last_balance != null ? unit : 'Refresh, or check Settings')}${card('Last refreshed', p?.last_balance_at ? ago(p.last_balance_at) : 'Never', p?.last_balance_at ? when(p.last_balance_at) : '')}
+      ${card('Next campaign (est.)', next ? fmt(next.total_segments) + ' seg' : '—', next ? (price != null ? 'GHS ' + (next.total_segments * price).toFixed(2) : 'Set price in Settings') + ' · ' + esc(next.name) : 'Prepare a draft to see this')}
+      ${card('Segments submitted', fmt(segs), 'Across recent campaigns')}${card('Average campaign cost', avg != null ? 'GHS ' + avg.toFixed(2) : '—', costs.length ? 'Actual where known, else estimate' : 'No sent campaigns yet')}${card('Last usage', tx?.[0]?.amount != null ? fmt(tx[0].amount) : '—', tx?.[0] ? when(tx[0].created_at) : '')}</div>
+    <div class="card list-card"><div style="padding:1rem 1rem .2rem"><h2>Campaign spending history</h2></div>${(cs || []).length ? cs.map(c => `<a class="item" href="#/campaigns?id=${c.id}"><div class="top"><b>${esc(c.name)}</b>${chip(c.status)}</div><small>${fmt(c.total_segments)} segments · estimated ${c.estimated_cost != null ? 'GHS ' + Number(c.estimated_cost).toFixed(2) : '—'} · actual balance change ${c.actual_cost != null ? Number(c.actual_cost) : 'unknown'}</small></a>`).join('') : '<div class="empty">No sent campaigns yet.</div>'}</div>`;
+  $('#crRef').onclick = async () => { try { const b = await L.api('balance'); toast(b.available ? 'Balance updated.' : 'The provider did not return a balance.', b.available ? 'ok' : ''); viewCredits(v); } catch (e) { toast(e.message, 'err'); } };
+}
+
+/* ---------- analytics ---------- */
+let ar = '30', acu = null, charts = [];
+async function viewAnalytics(v) {
+  const days = { '0': 0, '7': 6, '30': 29, '90': 89 }; let from, to;
+  const bounds = () => { if (ar === 'custom' && acu) return [new Date(acu.f + 'T00:00:00Z'), new Date(acu.t + 'T23:59:59Z')]; const t = new Date(); t.setUTCHours(0, 0, 0, 0); return [new Date(t - (days[ar] ?? 29) * 864e5), new Date()]; };
+  const pill = [['0', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['custom', 'Custom']];
+  v.innerHTML = `<div class="page-head"><div><h1>Analytics</h1><p class="sub">Every figure is computed from your real records.</p></div><div class="pills">${pill.map(([k, l]) => `<button class="pill ${ar === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
+    <div class="custom" id="aCu" ${ar === 'custom' ? '' : 'hidden'}><input type="date" id="aF" value="${acu?.f || ''}"><input type="date" id="aT" value="${acu?.t || ''}"><button class="btn primary sm" id="aGo">Apply</button></div><div id="aBody"><div class="skel" style="height:140px"></div></div>`;
+  $$('.pill', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'custom') { ar = 'custom'; $('#aCu').hidden = false; return; } ar = b.dataset.k; viewAnalytics(v); });
+  $('#aGo').onclick = () => { const f = $('#aF').value, t = $('#aT').value; if (!f || !t || f > t) return toast('Pick a valid range.', 'err'); ar = 'custom'; acu = { f, t }; viewAnalytics(v); };
+  if (ar === 'custom' && !acu) { $('#aBody').innerHTML = '<div class="empty">Choose dates and press Apply.</div>'; return; }
+  [from, to] = bounds(); const a = { p_from: from.toISOString(), p_to: to.toISOString() };
+  const [s, x] = await Promise.all([sb.rpc('dashboard_stats', a), sb.rpc('analytics_extra', a)]); if (s.error) throw s.error; if (x.error) throw new Error(x.error.message + ' (run 004_sending_engine.sql)');
+  const d = s.data, e = x.data; const rate = (n, m) => m ? (n / m * 100).toFixed(1) + '%' : '—';
+  $('#aBody').innerHTML = `<div class="cards"><div class="card stat"><div class="lab">Delivery rate</div><div class="num">${rate(d.delivered, d.submitted)}</div></div><div class="card stat"><div class="lab">Failure rate</div><div class="num">${rate(d.failed, d.submitted)}</div></div><div class="card stat"><div class="lab">Recipients reached</div><div class="num">${fmt(e.reached)}</div><div class="foot">Unique numbers submitted</div></div><div class="card stat"><div class="lab">Segments consumed</div><div class="num">${fmt(d.segments)}</div></div><div class="card stat"><div class="lab">Campaigns</div><div class="num">${fmt(d.campaigns_range)}</div></div><div class="card stat"><div class="lab">Contacts</div><div class="num">${fmt(d.contacts_total)}</div></div></div>
+    <div class="grid2 even"><div class="card"><h2>Campaign activity</h2><div class="chart-box" id="w1"><canvas id="k1"></canvas></div></div><div class="card"><h2>Messages sent over time</h2><div class="chart-box" id="w2"><canvas id="k2"></canvas></div></div></div>
+    <div class="grid2 even"><div class="card"><h2>Delivery performance</h2><div class="chart-box" id="w3"><canvas id="k3"></canvas></div></div><div class="card"><h2>Failure trend</h2><div class="chart-box" id="w4"><canvas id="k4"></canvas></div></div></div>
+    <div class="grid2 even"><div class="card"><h2>Campaign comparison</h2><div class="chart-box" id="w5"><canvas id="k5"></canvas></div></div><div class="card"><h2>Credit consumption (segments)</h2><div class="chart-box" id="w6"><canvas id="k6"></canvas></div></div></div>
+    <div class="card"><h2>Contact growth</h2><div class="chart-box" id="w7"><canvas id="k7"></canvas></div></div>
+    <p class="sub">A network breakdown (MTN, Telecel, AirtelTigo) is not shown because the provider does not supply reliable network data.</p>`;
+  charts.forEach(c => c.destroy()); charts = []; const css = getComputedStyle(document.documentElement), tx = css.getPropertyValue('--text2').trim(), ln = css.getPropertyValue('--line').trim(), ac = css.getPropertyValue('--accent').trim(), a2 = css.getPropertyValue('--accent2').trim();
+  Chart.defaults.color = tx; const none = (id, m) => { $('#' + id).innerHTML = `<div class="empty">${m}</div>`; };
+  const ds = []; for (let t = new Date(from); t <= to; t = new Date(t.getTime() + 864e5)) ds.push(t.toISOString().slice(0, 10)); const lab = ds.map(x => x.slice(5));
+  const by = (arr, k = 'day') => Object.fromEntries((arr || []).map(r => [r[k], r])); const dm = by(d.daily), cm = by(e.campaigns_daily), sg = by(e.segments_daily), ct = by(d.contact_daily);
+  const sc = { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: ln } } }; const mk = (id, cfg) => charts.push(new Chart($(id), cfg)); const op = { maintainAspectRatio: false, scales: sc, plugins: { legend: { position: 'bottom' } } };
+  if (!d.campaigns_range) none('w1', 'No campaigns in this range.'); else mk('#k1', { type: 'bar', data: { labels: lab, datasets: [{ label: 'Campaigns created', data: ds.map(x => cm[x]?.n || 0), backgroundColor: ac, borderRadius: 4 }] }, options: op });
+  if (!d.submitted) none('w2', 'No messages in this range.'); else mk('#k2', { type: 'line', data: { labels: lab, datasets: [{ label: 'Submitted', data: ds.map(x => dm[x]?.submitted || 0), borderColor: ac, backgroundColor: ac + '22', fill: true, tension: .3, pointRadius: 0 }, { label: 'Delivered', data: ds.map(x => dm[x]?.delivered || 0), borderColor: '#0f9d6b', tension: .3, pointRadius: 0 }] }, options: op });
+  if (!d.submitted) none('w3', 'Nothing submitted yet.'); else mk('#k3', { type: 'doughnut', data: { labels: ['Delivered', 'Pending', 'Failed'], datasets: [{ data: [d.delivered, d.pending, d.failed], backgroundColor: ['#0f9d6b', a2, '#d64545'], borderWidth: 0 }] }, options: { maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' } } } });
+  if (!d.failed) none('w4', 'No failures in this range.'); else mk('#k4', { type: 'bar', data: { labels: lab, datasets: [{ label: 'Failed', data: ds.map(x => dm[x]?.failed || 0), backgroundColor: '#d64545', borderRadius: 4 }] }, options: op });
+  if (!(e.campaigns || []).length) none('w5', 'No sent campaigns in this range.'); else mk('#k5', { type: 'bar', data: { labels: e.campaigns.map(c => c.name.slice(0, 16)), datasets: [{ label: 'Delivered', data: e.campaigns.map(c => c.delivered_count), backgroundColor: '#0f9d6b' }, { label: 'Failed', data: e.campaigns.map(c => c.failed_count), backgroundColor: '#d64545' }] }, options: op });
+  if (!(e.segments_daily || []).length) none('w6', 'No segments consumed in this range.'); else mk('#k6', { type: 'bar', data: { labels: lab, datasets: [{ label: 'Segments', data: ds.map(x => sg[x]?.segments || 0), backgroundColor: a2, borderRadius: 4 }] }, options: op });
+  let run = Number(d.contact_base || 0); const growth = ds.map(x => (run += ct[x]?.added || 0));
+  if (!d.contacts_total) none('w7', 'Add contacts to see growth.'); else mk('#k7', { type: 'line', data: { labels: lab, datasets: [{ label: 'Total contacts', data: growth, borderColor: ac, backgroundColor: ac + '22', fill: true, tension: .3, pointRadius: 0 }] }, options: { ...op, plugins: { legend: { display: false } } } });
+}
+
+/* ---------- notifications ---------- */
+async function viewNotifications(v) {
+  const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(100); if (error) throw error;
+  const unread = data.filter(n => !n.is_read).length;
+  v.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">${unread} unread</p></div><button class="btn ghost sm" id="nAll" ${unread ? '' : 'disabled'}>Mark all as read</button></div>
+    <div class="card list-card">${data.length ? data.map(n => `<a class="item ${n.is_read ? '' : 'unread'}" data-n="${n.id}" href="${esc(n.link || '#/notifications')}"><div class="top"><b>${esc(n.title)}</b><small>${ago(n.created_at)}</small></div><small>${esc(n.body || '')}</small></a>`).join('') : `<div class="empty">${ic('bell')}<h3>All quiet</h3><p>Campaign results, low credits and errors will show here.</p></div>`}</div>`;
+  const bell = () => window.dispatchEvent(new Event('lola-bell'));
+  $('#nAll').onclick = async () => { await sb.from('notifications').update({ is_read: true }).eq('is_read', false); bell(); viewNotifications(v); };
+  $$('[data-n]', v).forEach(a => a.addEventListener('click', () => { sb.from('notifications').update({ is_read: true }).eq('id', a.dataset.n).then(bell); }));
+}
+
+/* ---------- audit logs ---------- */
+let af = { action: '', page: 0 };
+async function viewAudit(v) {
+  const { data: acts } = await sb.from('audit_logs').select('action').order('created_at', { ascending: false }).limit(500); const kinds = [...new Set((acts || []).map(a => a.action))].sort();
+  v.innerHTML = `<div class="page-head"><div><h1>Audit Logs</h1><p class="sub">A permanent record of important actions.</p></div><button class="btn ghost sm" id="auEx">${ic('download')} Export</button></div>
+    <div class="card filters"><select id="auF"><option value="">All actions</option>${kinds.map(k => `<option ${af.action === k ? 'selected' : ''} value="${esc(k)}">${esc(k.replace(/_/g, ' '))}</option>`).join('')}</select></div><div class="card list-card" id="auL"></div><div class="pager" id="auP"></div>`;
+  const q0 = () => { let q = sb.from('audit_logs').select('*', { count: 'exact' }); if (af.action) q = q.eq('action', af.action); return q; };
+  const load = async () => {
+    const { data, count, error } = await q0().order('created_at', { ascending: false }).range(af.page * 30, af.page * 30 + 29); if (error) return $('#auL').innerHTML = errBox(error);
+    $('#auL').innerHTML = data.length ? data.map(a => `<div class="item"><div class="top"><b>${esc(a.action.replace(/_/g, ' '))}</b><small>${when(a.created_at)}</small></div><small>${esc(a.record_type || '')}${a.record_id ? ' · ' + esc(a.record_id) : ''}</small>${a.details ? `<small class="mono">${esc(JSON.stringify(a.details).slice(0, 220))}</small>` : ''}</div>`).join('') : '<div class="empty">No entries.</div>';
+    const pages = Math.max(1, Math.ceil(count / 30)); $('#auP').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="aP" ${af.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">Page ${af.page + 1} of ${pages}</span><button class="btn ghost sm" id="aN" ${af.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : '';
+    if (pages > 1) { $('#aP').onclick = () => { af.page--; load(); }; $('#aN').onclick = () => { af.page++; load(); }; }
+  };
+  $('#auF').onchange = e => { af.action = e.target.value; af.page = 0; load(); };
+  $('#auEx').onclick = async () => { const rows = []; for (let p = 0; ; p++) { const { data } = await q0().order('id').range(p * 1000, p * 1000 + 999); rows.push(...(data || [])); if (!data || data.length < 1000) break; } download(`lola-audit-${today()}.csv`, ['time,action,record_type,record_id,details'].concat(rows.map(r => [r.created_at, r.action, r.record_type, r.record_id, JSON.stringify(r.details || '')].map(csvCell).join(','))).join('\r\n')); };
+  load();
+}
+
+/* ---------- settings ---------- */
+let deferredInstall = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+async function viewSettings(v) {
+  let { data: p } = await sb.from('sms_provider_settings').select('*').eq('is_active', true).maybeSingle();
+  const cfg = window.LOLA_CONFIG; const hook = `${(cfg.SUPABASE_URL || '').replace(/\/$/, '')}/functions/v1/lola-api/webhook/<YOUR_WEBHOOK_TOKEN>`;
+  const sid = p?.sender_id || '';
+  v.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p class="sub">Provider, account, data and app.</p></div></div>
+  <div class="grid2 even">
+   <div class="card stack"><h2>SMS provider</h2>
+     <div class="kv"><span>Provider</span><b>Arkesel</b></div><div class="kv"><span>Connection</span><b>${esc(p?.connection_status || 'unknown')}</b></div><div class="kv"><span>Last successful connection</span><b>${p?.last_connected_at ? when(p.last_connected_at) : 'Never'}</b></div>
+     <div class="kv"><span>Balance</span><b>${p?.last_balance != null ? fmt(p.last_balance) : 'Unavailable'}</b></div><div class="kv"><span>Last refresh</span><b>${p?.last_balance_at ? when(p.last_balance_at) : 'Never'}</b></div>
+     <form id="pvF" class="stack"><label>Sender ID<input name="sid" maxlength="11" value="${esc(sid)}" placeholder="e.g. YourName"></label><div class="sub" id="sidInfo"></div>
+       <label>Sender ID status<select name="sst"><option value="unverified" ${p?.sender_id_status !== 'self_reported' ? 'selected' : ''}>Unverified (not confirmed by Arkesel)</option><option value="self_reported" ${p?.sender_id_status === 'self_reported' ? 'selected' : ''}>I was told by Arkesel it is approved</option></select></label>
+       <label>Price per SMS segment (GHS) for estimates<input name="price" type="number" step="0.001" min="0" value="${p?.price_per_segment ?? ''}" placeholder="Check your Arkesel price"></label>
+       <label>Your balance is shown in<select name="unit"><option value="credits" ${p?.balance_unit !== 'ghs' ? 'selected' : ''}>SMS credits</option><option value="ghs" ${p?.balance_unit === 'ghs' ? 'selected' : ''}>Ghana cedis (GHS)</option></select></label>
+       <div class="row"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="pvTest">Test connection</button></div></form>
+     <p class="sub" style="margin:0">Delivery-report URL (set the token in your server secrets): <span class="mono" style="word-break:break-all">${esc(hook)}</span></p></div>
+   <div class="stack">
+    <div class="card stack"><h2>Change password</h2><form id="pwF" class="stack" novalidate><label>New password<input id="npw" type="password" autocomplete="new-password" minlength="10"></label><label>Confirm<input id="npw2" type="password" autocomplete="new-password" minlength="10"></label><button class="btn primary">Update password</button></form></div>
+    <div class="card stack"><h2>Record opt-outs</h2><p class="sub" style="margin:0">Paste phone numbers of people who asked to stop. They are excluded from every future campaign immediately.</p><textarea id="ooT" style="min-height:90px" placeholder="0244123456&#10;0551234567"></textarea><button class="btn ghost" id="ooGo">Opt these numbers out</button></div>
+    <div class="card stack"><h2>Backup and export</h2><p class="sub" style="margin:0">Export regularly. Keep copies somewhere private.</p><div class="row"><button class="btn ghost sm" id="bkC">Contacts (CSV)</button><button class="btn primary sm" id="bkAll">Everything (JSON)</button></div></div>
+    <div class="card stack"><h2>Install app</h2><p class="sub" style="margin:0">Android/Chrome: use the button. iPhone: Share, then "Add to Home Screen".</p><button class="btn ghost" id="inst">Install LOLA</button></div>
+    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
+  const si = () => { const s = $('[name=sid]').value.trim(); const ok = /^[A-Za-z0-9 ._-]{3,11}$/.test(s) && !/^\d+$/.test(s); $('#sidInfo').textContent = `${s.length}/11 characters. ${s ? (ok ? 'Format looks valid (3-11 letters/numbers). Arkesel must still approve it.' : 'Invalid: use 3-11 letters/numbers, not only digits.') : ''}`; return ok; };
+  $('[name=sid]').oninput = si; si();
+  $('#pvF').onsubmit = async e => {
+    e.preventDefault(); const f = e.target.elements; if (!si()) return toast('Sender ID format is invalid.', 'err');
+    const row = { sender_id: f.sid.value.trim(), sender_id_status: f.sst.value, price_per_segment: f.price.value === '' ? null : Number(f.price.value), balance_unit: f.unit.value };
+    const { error } = p ? await sb.from('sms_provider_settings').update(row).eq('id', p.id) : await sb.from('sms_provider_settings').insert({ provider: 'arkesel', ...row });
+    if (error) return toast(error.message, 'err'); L.audit('provider_settings_changed', 'settings', p?.id, { sender_id: row.sender_id, price: row.price_per_segment, unit: row.balance_unit }); toast('Saved.', 'ok'); viewSettings(v);
+  };
+  $('#pvTest').onclick = async () => { try { const b = await L.api('balance'); toast(b.available ? 'Connected. Balance: ' + fmt(b.balance) : 'Connected, but the provider returned no balance.', b.available ? 'ok' : ''); viewSettings(v); } catch (e) { toast(e.message, 'err'); } };
+  $('#pwF').onsubmit = async e => { e.preventDefault(); const a = $('#npw').value, b = $('#npw2').value; if (a.length < 10) return toast('Use at least 10 characters.', 'err'); if (a !== b) return toast('Passwords do not match.', 'err'); if (!await confirmDialog('Change password?', 'You stay signed in on this device.', 'Update')) return; const { error } = await sb.auth.updateUser({ password: a }); if (error) return toast(error.message, 'err'); toast('Password updated.', 'ok'); e.target.reset(); L.audit('password_changed', 'session'); };
+  $('#ooGo').onclick = async () => {
+    const nums = [...new Set($('#ooT').value.split(/[\s,;]+/).map(L.normPhone).filter(Boolean))]; if (!nums.length) return toast('No valid numbers found.', 'err');
+    if (!await confirmDialog('Opt out?', `${nums.length} number(s) will never be messaged again.`, 'Opt out')) return; let n = 0;
+    for (const ch of chunk(nums, 100)) { const { data, error } = await sb.from('contacts').update({ opted_out: true }).in('phone_e164', ch).select('id'); if (error) return toast(error.message, 'err'); n += data.length; }
+    L.audit('opt_out_recorded', 'contact', null, { requested: nums.length, updated: n }); toast(`${n} contact(s) opted out.` + (n < nums.length ? ` ${nums.length - n} number(s) are not in your contacts.` : ''), 'ok'); $('#ooT').value = '';
+  };
+  $('#bkC').onclick = () => L.exportContacts(null);
+  $('#bkAll').onclick = async () => {
+    try { toast('Collecting data…'); const out = { exported_at: new Date().toISOString(), app: 'LOLA' };
+      for (const t of ['contacts', 'contact_groups', 'contact_group_members', 'smart_segments', 'custom_field_definitions', 'message_templates', 'campaigns', 'messages', 'delivery_reports', 'credit_transactions', 'contact_import_history', 'audit_logs']) {
+        const rows = []; for (let pg = 0; ; pg++) { const { data, error } = await sb.from(t).select('*').range(pg * 1000, pg * 1000 + 999); if (error) throw error; rows.push(...data); if (data.length < 1000) break; } out[t] = rows; }
+      download(`lola-backup-${today()}.json`, JSON.stringify(out), 'application/json'); L.audit('backup_exported', 'backup', null, null); toast('Backup downloaded.', 'ok');
+    } catch (e) { toast(e.message || 'Backup failed', 'err'); }
+  };
+  $('#inst').onclick = async () => { if (!deferredInstall) return toast('Use your browser menu: "Install app" or "Add to Home Screen".'); deferredInstall.prompt(); deferredInstall = null; };
+}
+
+/* ---------- global search ---------- */
+L.openSearch = () => {
+  modal(`<div class="searchbox">${ic('search')}<input id="gsQ" placeholder="Search contacts, campaigns, templates" autofocus></div><div id="gsR" class="sres" style="margin-top:.6rem"></div><div class="row end" style="margin-top:.8rem"><button class="btn ghost" data-close>Close</button></div>`);
+  $('#gsQ').oninput = debounce(async e => {
+    const s = safeQ(e.target.value); if (s.length < 2) { $('#gsR').innerHTML = ''; return; } const dg = s.replace(/\D/g, '').replace(/^0+/, '');
+    const [c, k, t] = await Promise.all([sb.from('contacts').select('id,full_name,phone_e164').or(`full_name.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(5), sb.from('campaigns').select('id,name,status').ilike('name', `%${s}%`).limit(5), sb.from('message_templates').select('id,name').ilike('name', `%${s}%`).limit(5)]);
+    const sec = (t0, rows) => rows?.length ? `<h2 style="margin:.6rem 0 0">${t0}</h2><ul class="list">${rows.join('')}</ul>` : '';
+    $('#gsR').innerHTML = sec('Contacts', (c.data || []).map(x => `<li><button class="link" data-c="${x.id}" style="text-align:left">${esc(x.full_name || 'No name')} <small>${localPhone(x.phone_e164)}</small></button></li>`)) + sec('Campaigns', (k.data || []).map(x => `<li><a class="link" href="#/campaigns?id=${x.id}" data-go>${esc(x.name)}</a>${chip(x.status)}</li>`)) + sec('Templates', (t.data || []).map(x => `<li><a class="link" href="#/templates" data-go>${esc(x.name)}</a></li>`)) || '<p class="sub">No results.</p>';
+  }, 250);
+  $('#gsR').onclick = e => { const c = e.target.closest('[data-c]'); if (c) { closeModal(); L.openContact(c.dataset.c); } else if (e.target.closest('[data-go]')) closeModal(); };
+};
+
+/* ---------- start-up checks ---------- */
+L.afterLogin = () => {
+  window.addEventListener('lola-bell', () => { const b = document.getElementById('bellCount'); sb.from('notifications').select('id', { count: 'exact', head: true }).eq('is_read', false).then(r => { b.hidden = !r.count; b.textContent = r.count > 99 ? '99+' : r.count; }); });
+  sb.from('campaigns').select('id,name,scheduled_at').eq('status', 'scheduled').lte('scheduled_at', new Date(Date.now() + 3600000).toISOString()).then(r => (r.data || []).forEach(c => L.notify('schedule', 'Scheduled campaign approaching', `"${c.name}" starts ${when(c.scheduled_at)}.`, '#/scheduled', 'soon-' + c.id)));
+};
+
+L.views.reports = viewReports; L.views.credits = viewCredits; L.views.analytics = viewAnalytics; L.views.notifications = viewNotifications; L.views.audit = viewAudit; L.views.settings = viewSettings;
+})();
+
+</script>
+<script>
+(() => {
+'use strict';
+const L = window.LOLA; const bar = document.getElementById('offlineBar');
+/* ---- offline awareness: sending always needs a connection and is never automatic ---- */
+let wasOff = !navigator.onLine;
+function net() {
+  if (!navigator.onLine) { wasOff = true; bar.className = 'offbar'; bar.textContent = 'You are offline. You can view cached pages and write drafts. Sending is disabled.'; bar.hidden = false; }
+  else if (wasOff) { wasOff = false; bar.className = 'offbar ok'; bar.textContent = 'Back online. Nothing was sent automatically. Review any drafts and confirm before sending.'; bar.hidden = false; setTimeout(() => { bar.hidden = true; }, 7000); }
+  else bar.hidden = true;
+}
+addEventListener('online', net); addEventListener('offline', net); net();
+
+/* ---- dashboard snapshot so something useful shows offline (cleared at sign-out) ---- */
+const KEY = 'lola_snap_dash'; const orig = L.views.dashboard;
+L.views.dashboard = async v => {
+  if (!navigator.onLine) {
+    let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    v.innerHTML = `<div class="page-head"><div><h1>Dashboard</h1><p class="sub">Offline snapshot${s ? ' from ' + new Date(s.at).toLocaleString('en-GH') : ''}. Reconnect for live figures.</p></div></div>` + (s ? s.html : '<div class="card empty"><h3>No saved snapshot yet</h3><p>Open the dashboard once while online.</p></div>');
+    return;
+  }
+  await orig(v);
+  try { const c = v.querySelector('#dash .cards'); if (c) localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), html: c.outerHTML })); } catch (e) {}
+};
+
+/* ---- service worker (needs the separate sw.js file; must be served over HTTPS) ---- */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();
+
+</script>
+</body>
+</html>
