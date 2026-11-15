@@ -31,3 +31,9 @@ Your Arkesel key lives only in a Supabase secret. The publishable key in `index.
 
 ## Honest limits
 Tested here with a real local Postgres (all SQL, security, sending-engine and rollup logic), simulated app screens, and unit tests (SMS segments, personalisation). Not yet tested against your live Supabase and Arkesel accounts: run setup.html's checks and the safe test list. Two Arkesel addresses (balance, status lookup) could not be confirmed from their public pages; see step 7 in setup.html.
+
+## Added in the latest version
+- **Storage:** `LOLA_SETUP.sql` also creates two private buckets (`lola-backups`, `lola-imports`) that only the admin can use. Settings has "Save to cloud" for backups; imports archive the original file.
+- **Sign-in:** animated login with a show/hide password eye on every password box (it re-hides itself on submit and after 20 seconds).
+- **Share previews:** Open Graph tags and `og-image.png`. Replace `https://YOUR-VERCEL-ADDRESS` (2 places in `index.html`) with your real address.
+- **Keys:** see the table in `setup.html` step 0 and `keys.private.example.txt`. Publishable key and URL live at the top of `index.html`; the Arkesel key lives only in a Supabase secret.

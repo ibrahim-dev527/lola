@@ -1,0 +1,22 @@
+LOLA: PRIVATE KEYS NOTES  (copy this file to keys.private.txt on YOUR device; never upload it)
+=====================================================================================
+The file keys.private.txt is listed in .gitignore, so GitHub will never receive it.
+
+Where every value goes
+----------------------
+SUPABASE URL ............ already in index.html (top of the script)         PUBLIC, safe
+SUPABASE PUBLISHABLE KEY  already in index.html (top of the script)         PUBLIC, safe
+ARKESEL API KEY ......... Supabase > Edge Functions > Secrets              SECRET: only there
+ADMIN EMAIL ............. Supabase > Authentication > Users + setup step 2
+ADMIN PASSWORD .......... Supabase > Authentication > Users only           SECRET
+WEBHOOK TOKEN / CRON ..... generated inside your database, nothing to do
+
+Your notes (fill in here, on your device only)
+----------------------------------------------
+Supabase project URL: https://ovjwgfvjzsdvwedfnmny.supabase.co
+Arkesel API key: ______________________________
+Admin email: __________________________________
+Sender ID: ____________________________________
+Price per segment (GHS): ______________________
+Balance shown in (credits / cedis): ___________
+Vercel address: _______________________________

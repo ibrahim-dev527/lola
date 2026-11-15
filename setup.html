@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2d1a7a">
+<meta property="og:type" content="website"><meta property="og:site_name" content="LOLA"><meta property="og:title" content="LOLA Setup and Documentation"><meta property="og:description" content="Step-by-step setup guide for the LOLA private SMS campaign manager.">
+<meta property="og:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <title>LOLA Setup and Documentation</title>
 <style>
@@ -39,6 +41,7 @@ label{display:block;font-weight:600;font-size:.85rem;color:var(--t2);margin:.6re
 .kv{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-top:1px solid var(--ln);font-size:.9rem}.kv:first-of-type{border-top:0}.kv span{color:var(--t2)}.kv b{text-align:right;word-break:break-all;font-weight:600}
 .res{list-style:none;padding:0;margin:.6rem 0}.res li{display:grid;grid-template-columns:24px 1fr;gap:.5rem;padding:.5rem 0;border-top:1px solid var(--ln);align-items:start}.res li:first-child{border-top:0}.res small{display:block;color:var(--t2)}
 table{width:100%;border-collapse:collapse;font-size:.88rem;display:block;overflow-x:auto}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--t2);font-weight:600}
+.pwrap{position:relative;display:block}.pwrap input{padding-right:52px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;font-size:1.1rem;cursor:pointer;color:var(--t2);border-radius:10px}
 textarea{width:100%;min-height:140px;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--mu);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:.6rem}
 .done{color:var(--ok)}
 .step-ck{display:flex;gap:.6rem;align-items:center;margin-top:1rem;padding-top:.8rem;border-top:1px dashed var(--ln);font-weight:600}.step-ck input{width:22px;height:22px}
@@ -64,6 +67,16 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <h3>Your project details (already filled in)</h3>
 <div class="kv"><span>Project URL</span><b id="dUrl"></b></div><div class="kv"><span>Project reference</span><b id="dRef"></b></div><div class="kv"><span>Publishable key</span><b id="dKey"></b></div>
 <details style="box-shadow:none;margin:.6rem 0"><summary style="min-height:44px;font-weight:600">Using a different (new) Supabase project? Change it here</summary><div class="body"><label for="nu">Project URL</label><input type="text" id="nu"><label for="nk">Publishable key</label><input type="text" id="nk"><div class="row"><button class="btn sm" id="pjsave">Save for this page</button></div></div></details>
+<h3>Where each key lives (so nothing is ever in the wrong place)</h3>
+<table><tr><th>Value</th><th>Goes in</th><th>Safe in GitHub?</th></tr>
+<tr><td>Supabase project URL</td><td>Top of <code>index.html</code> (this page reads it from there). Also inside <code>LOLA_SETUP.sql</code>.</td><td>Yes</td></tr>
+<tr><td>Publishable key</td><td>Top of <code>index.html</code> only (this page reads it from there)</td><td>Yes, public by design</td></tr>
+<tr><td>Arkesel API key</td><td><b>Supabase, Edge Functions, Secrets</b> as <code>ARKESEL_API_KEY</code>. Never in any file.</td><td><b>NEVER</b></td></tr>
+<tr><td>Admin email</td><td>Supabase Authentication user, and typed into step 2 here</td><td>It is only in the SQL you copy, never uploaded</td></tr>
+<tr><td>Admin password</td><td>Supabase Authentication user only</td><td>NEVER</td></tr>
+<tr><td>Webhook token, scheduler secret</td><td>Generated inside your database automatically</td><td>Not in any file</td></tr>
+<tr><td>Share-link address</td><td>Two <code>og:image</code> lines in <code>index.html</code> (step 6)</td><td>Yes</td></tr></table>
+<p>A notes file, <code>keys.private.example.txt</code>, is included. Copy it to <code>keys.private.txt</code> on your own device to keep your private values together. The included <code>.gitignore</code> stops that file ever reaching GitHub.</p>
 <div class="note">The publishable key is <b>designed to be public</b>. Your data is protected by database security rules, not by hiding this key. Never share a <b>secret</b> key, the <b>service_role</b> key, or your Arkesel key with anyone, including me.</div>
 <div class="warn"><b>Important:</b> Step 2 erases everything in this Supabase project's <code>public</code> area. If other websites you built (for example client sites) use this same project, <b>stop and create a new project instead</b>. A fresh project (Supabase, New project) is the safest choice, and the same steps work on it.</div>
 <div class="step-ck"><input type="checkbox" data-step="0" id="c0"><label for="c0" style="margin:0;color:inherit">I read this</label></div></div></details>
@@ -74,7 +87,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <div class="step-ck"><input type="checkbox" data-step="1" id="c1"><label for="c1" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s2"><summary><span class="n">2</span>Install the database (one SQL file, run once)<span class="st"></span></summary><div class="body">
-<p>One file builds everything: 16 tables, security rules, the sending engine, analytics, private secrets, your admin link, and the every-minute scheduler. If any part fails, Supabase undoes the whole run, so nothing is half-installed.</p>
+<p>One file builds everything: 16 tables, security rules, the sending engine, analytics, private secrets, your admin link, two private file-storage buckets (cloud backups and import archive), and the every-minute scheduler. If any part fails, Supabase undoes the whole run, so nothing is half-installed.</p>
 <h3>2a. Tell the file who you are</h3>
 <label for="adm">Your admin email (you will sign in with this)</label><input type="email" id="adm" placeholder="you@example.com" autocomplete="email">
 <label class="ck"><input type="checkbox" id="wipe"> <span>I understand this <b>deletes everything</b> in this project's <code>public</code> area (all tables and data in it). It cannot be undone.</span></label>
@@ -112,7 +125,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <details id="s5"><summary><span class="n">5</span>Put the app online (GitHub then Vercel)<span class="st"></span></summary><div class="body">
 <p>Your project address and publishable key are baked into <code>index.html</code> by whoever prepared your zip, so there is normally nothing to edit. For a new project, the two lines are at the top of the script in <code>index.html</code> (<code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
 <h3>GitHub (from your phone's browser)</h3>
-<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>On github.com create a <b>new repository</b>, name it <code>lola</code>, set it to <b>Private</b>.</li><li>Choose <b>Add file, Upload files</b> and select <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, all the <code>.png</code> files, and <code>GUIDE.md</code>. Then upload the <code>supabase</code> folder (it contains the SQL and function code and no secrets).</li><li>Press <b>Commit changes</b>.</li></ol>
+<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>On github.com create a <b>new repository</b>, name it <code>lola</code>, set it to <b>Private</b>.</li><li>Choose <b>Add file, Upload files</b> and select <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, all the <code>.png</code> files (including <code>og-image.png</code>), <code>.gitignore</code> and <code>GUIDE.md</code>. Then upload the <code>supabase</code> folder (it contains the SQL and function code and no secrets).</li><li>Press <b>Commit changes</b>.</li></ol>
 <h3>Vercel</h3>
 <ol><li>On vercel.com choose <b>Add New, Project</b>, import the <code>lola</code> repository.</li><li>Leave every setting as it is. Press <b>Deploy</b>.</li><li>When it finishes you get an address like <code>https://lola-xxxx.vercel.app</code>. Open it: you should see the login screen with your logo.</li></ol>
 <div class="note">Tip: once everything works you can delete <code>setup.html</code> from GitHub if you want. It holds no secrets, so keeping it is also safe.</div>
@@ -121,6 +134,8 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <details id="s6"><summary><span class="n">6</span>Tell Supabase your app address<span class="st"></span></summary><div class="body">
 <ol><li><a href="#" data-sb="auth/url-configuration" target="_blank" rel="noopener">Open Authentication, URL Configuration</a>.</li><li>Set <b>Site URL</b> to your Vercel address.</li><li>Under <b>Redirect URLs</b> add the same address (and <code>https://lola-xxxx.vercel.app/**</code>). Save.</li></ol>
 <p>Without this, "Forgot password" emails link to the wrong place.</p>
+<h3>Make shared links show your logo</h3>
+<p>LOLA already has Open Graph tags and a ready-made <code>og-image.png</code>. Social apps need the <b>full web address</b> of that image, so one edit is needed once you know your Vercel address: in <code>index.html</code> replace <code>https://YOUR-VERCEL-ADDRESS</code> with your real address (it appears twice: <code>og:image</code> and <code>twitter:image</code>). Example: <code>https://lola-xxxx.vercel.app/og-image.png</code>. Or send me the address and I will do it. WhatsApp remembers old previews, so test with a new link or use Facebook's Sharing Debugger to refresh it.</p>
 <div class="step-ck"><input type="checkbox" data-step="6" id="c6"><label for="c6" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s7"><summary><span class="n">7</span>Arkesel: key, Sender ID, price<span class="st"></span></summary><div class="body">
@@ -133,7 +148,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 
 <details id="s8"><summary><span class="n">8</span>Full connection test (sign in and check everything)<span class="st"></span></summary><div class="body">
 <p>This signs in with your admin login and checks the whole chain: login, admin link, database access, and the backend function reaching Arkesel. Your password is sent only to your own Supabase project and is not saved.</p>
-<label for="te">Admin email</label><input type="email" id="te" autocomplete="username"><label for="tp">Password</label><input type="password" id="tp" autocomplete="current-password">
+<label for="te">Admin email</label><input type="email" id="te" autocomplete="username"><label for="tp">Password</label><span class="pwrap" id="tpw"><input type="password" id="tp" autocomplete="current-password"><button type="button" class="eye" id="tpeye" aria-label="Show password">&#128065;</button></span>
 <div class="row"><button class="btn" id="b8">Run full test</button></div><ul class="res" id="r8"></ul>
 <h3>Then, inside LOLA, Settings</h3>
 <ol><li>Open your Vercel address and sign in.</li><li>Settings, SMS provider: enter your <b>Sender ID</b>, <b>price per segment</b>, and the <b>balance unit</b>. Save.</li><li>Press <b>Test connection</b>. You should see your real balance.</li></ol>
@@ -222,7 +237,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <p>Nothing blocks the build. These are the things only you can provide to finish and verify everything:</p>
 <ol><li><b>Your admin email</b> (for step 2). The setup page fills it into the SQL for you.</li>
 <li><b>Confirmation that this Supabase project can be wiped</b>, or a new project's address and publishable key if other sites use this one.</li>
-<li><b>Your Vercel address</b> once deployed. I can then pre-fill redirect and origin settings in the guide.</li>
+<li><b>Your Vercel address</b> once deployed. I put it into the share-link (Open Graph) tags and the redirect settings.</li>
 <li><b>Your Arkesel API key</b>: into the Supabase secret only. Do not send it to me.</li>
 <li><b>Your approved Sender ID</b> and whether Arkesel has confirmed it.</li>
 <li><b>Your price per segment</b> and whether your balance is in credits or cedis.</li>
@@ -233,12 +248,13 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 </main>
 
 <script>
-let URL_ = (localStorage.getItem("lola_url") || "https://pqwqmgpmcjntokzzcuqb.supabase.co");
-let KEY = (localStorage.getItem("lola_key") || "sb_publishable_IlYqERgV4cJlCa--IAKd-A_Co3V3Yor");
+let URL_ = (localStorage.getItem("lola_url") || "https://ovjwgfvjzsdvwedfnmny.supabase.co");
+let KEY = (localStorage.getItem("lola_key") || "sb_publishable_oLemIrYM5rKkTTOysqCPAg_hgYREYRE");
 let REF = new URL(URL_).hostname.split('.')[0]; let H = {};
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 function applyProject() { REF = new URL(URL_).hostname.split('.')[0]; H = { apikey: KEY, 'Content-Type': 'application/json' }; $('#dUrl').textContent = URL_; $('#dRef').textContent = REF; $('#dKey').textContent = KEY; $('#nu').value = URL_; $('#nk').value = KEY; $$('[data-sb]').forEach(a => a.href = `https://supabase.com/dashboard/project/${REF}/${a.dataset.sb}`); }
-$('#pjsave').onclick = () => { const u = $('#nu').value.trim().replace(/\/$/, ''), k = $('#nk').value.trim(); if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u) || k.length < 20 || /service_role|sb_secret/.test(k)) return alert('Enter the project URL (https://xxxx.supabase.co) and the PUBLISHABLE key. Never a secret or service_role key.'); URL_ = u; KEY = k; localStorage.setItem('lola_url', u); localStorage.setItem('lola_key', k); applyProject(); alert('Saved on this device. Note: the app itself (index.html) must also be rebuilt with the new address. Send it to Claude or edit the two lines at the top of index.html.'); };
+$('#pjsave').onclick = () => { const u = $('#nu').value.trim().replace(/\/$/, ''), k = $('#nk').value.trim(); if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u) || k.length < 20 || /service_role|sb_secret/.test(k)) return alert('Enter the project URL (https://xxxx.supabase.co) and the PUBLISHABLE key. Never a secret or service_role key.'); URL_ = u; KEY = k; localStorage.setItem('lola_url', u); localStorage.setItem('lola_key', k); applyProject();
+if (!localStorage.getItem('lola_url')) fetch('index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const u = (t.match(/SUPABASE_URL:\s*"([^"]+)"/) || [])[1], k = (t.match(/SUPABASE_ANON_KEY:\s*"([^"]+)"/) || [])[1]; if (u && k && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u)) { URL_ = u; KEY = k; applyProject(); } }).catch(() => {}); alert('Saved on this device. Note: the app itself (index.html) must also be rebuilt with the new address. Send it to Claude or edit the two lines at the top of index.html.'); };
 applyProject();
 
 /* ---- progress (only tick-box state is saved, nothing sensitive) ---- */
@@ -355,6 +371,7 @@ $('#b8').onclick = async () => {
   show(ul, out);
 };
 
+$('#tpeye').onclick = () => { const i = $('#tp'); i.type = i.type === 'password' ? 'text' : 'password'; $('#tpeye').style.opacity = i.type === 'text' ? .5 : 1; };
 /* ---- troubleshooting filter ---- */
 $('#tsf').oninput = e => { const q = e.target.value.toLowerCase(); $$('#tst tr').forEach((r, i) => { if (i) r.hidden = q && !r.textContent.toLowerCase().includes(q); }); };
 </script>

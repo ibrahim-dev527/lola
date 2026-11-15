@@ -6,7 +6,7 @@
 --   1. WIPES the "public" schema of this project (all tables/data in it)
 --   2. Rebuilds everything LOLA needs: tables, security (RLS), SMS engine,
 --      analytics helpers, auto-generated private secrets, admin auto-link,
---      and the every-minute scheduler for scheduled campaigns
+--      private file storage buckets, and the every-minute scheduler
 --   3. Locks down permissions and prints a summary
 --
 --  If ANY step fails, Supabase rolls the whole run back: nothing changes.
@@ -17,7 +17,7 @@ create temp table _lola_cfg as select
   'PUT_YOUR_ADMIN_EMAIL_HERE'::text   as admin_email,        -- the email you will sign in with
   'TYPE_WIPE_TO_CONFIRM'::text        as confirm_wipe,       -- change to: WIPE   (confirms deleting everything in "public")
   false                               as delete_auth_users,  -- true = ALSO delete every existing login in this project
-  'https://pqwqmgpmcjntokzzcuqb.supabase.co'::text as project_url;
+  'https://ovjwgfvjzsdvwedfnmny.supabase.co'::text as project_url;
 
 -- ---------- SECTION 0: safety checks + cleanup of old LOLA bits ----------
 do $$
@@ -45,7 +45,6 @@ alter default privileges in schema public grant select, insert, update, delete o
 alter default privileges in schema public grant all on sequences to postgres, service_role;
 alter default privileges in schema public grant usage, select on sequences to authenticated;
 alter default privileges in schema public grant all on functions to postgres, service_role;
-
 
 -- #####################################################################
 -- SECTION 2: core tables, security (RLS), helpers  [was 001]
@@ -613,6 +612,7 @@ end $$;
 drop trigger if exists t_protect_sent on campaigns;
 create trigger t_protect_sent before delete on campaigns for each row execute function protect_sent_campaigns();
 
+
 -- =====================================================================
 -- SECTION 5: private secrets (generated here, never shown to the browser)
 -- =====================================================================
@@ -672,6 +672,26 @@ exception when others then
   raise notice 'Scheduler NOT installed (%). Turn on pg_cron and pg_net in Database > Extensions, then re-run only SECTION 7. Everything else works without it, except scheduled sending.', sqlerrm;
 end $$;
 
+
+-- =====================================================================
+-- SECTION 7b: file storage (two PRIVATE buckets, admin-only)
+--   lola-backups : full data backups you save from Settings
+--   lola-imports : the original CSV/Excel files you import (audit trail)
+-- =====================================================================
+do $$
+begin
+  insert into storage.buckets (id, name, public, file_size_limit) values
+    ('lola-backups', 'lola-backups', false, 52428800),
+    ('lola-imports', 'lola-imports', false, 10485760)
+  on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
+  drop policy if exists lola_storage_admin on storage.objects;
+  create policy lola_storage_admin on storage.objects for all to authenticated
+    using      (bucket_id in ('lola-backups', 'lola-imports') and public.is_admin())
+    with check (bucket_id in ('lola-backups', 'lola-imports') and public.is_admin());
+exception when others then
+  raise notice 'Storage setup skipped (%). The app still works; cloud backups and import archiving will not.', sqlerrm;
+end $$;
+
 -- =====================================================================
 -- SECTION 8: final lock-down of permissions
 -- =====================================================================
@@ -692,6 +712,7 @@ revoke all on system_secrets from authenticated;
 select 'LOLA installed' as status,
   (select count(*) from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE') as tables,
   (select count(*) from pg_policies where schemaname = 'public') as security_policies,
+  (select count(*) from storage.buckets where id in ('lola-backups','lola-imports')) as storage_buckets,
   (select count(*) from admin_profiles) as admin_linked,
   case when exists (select 1 from admin_profiles)
        then 'Admin linked. Next: deploy the lola-api function.'
