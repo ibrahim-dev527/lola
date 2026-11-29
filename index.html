@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#2d1a7a">
 <meta name="description" content="LOLA is a private SMS campaign manager: contacts, personalised bulk messages, scheduling and delivery reports.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://lola-dun.vercel.app/">
 <meta property="og:site_name" content="LOLA">
 <meta property="og:title" content="LOLA: Private campaign SMS manager">
 <meta property="og:description" content="Contacts, personalised bulk SMS, scheduling and delivery reports in one private app.">
-<meta property="og:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png">
+<meta property="og:image" content="https://lola-dun.vercel.app/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -17,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LOLA: Private campaign SMS manager">
 <meta name="twitter:description" content="Contacts, personalised bulk SMS, scheduling and delivery reports in one private app.">
-<meta name="twitter:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png">
+<meta name="twitter:image" content="https://lola-dun.vercel.app/og-image.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -867,7 +868,7 @@ async function viewContacts(v) {
     <div class="row"><button class="btn ghost sm" id="bFields">Custom fields</button>
       <button class="btn ghost sm" id="bImport">${ic('upload')} Import</button>
       <button class="btn ghost sm" id="bExport">${ic('download')} Export</button>
-      <button class="btn primary sm" id="bAdd">${ic('plus')} Add</button></div></div>
+      <button class="btn primary sm" id="bAdd">${ic('plus')} Add contacts</button></div></div>
   <div class="card filters">
     <div class="searchbox">${ic('search')}<input id="q" type="search" placeholder="Search name, phone or email" value="${esc(st.q)}" aria-label="Search contacts"></div>
     <div class="fgrid">
@@ -877,6 +878,7 @@ async function viewContacts(v) {
       <select id="fClass" aria-label="Class">${opts(st.facets.class, st.f.class, 'All classes')}</select>
       <select id="fTag" aria-label="Tag">${opts(st.facets.tags, st.f.tag, 'All tags')}</select>
       <button class="btn ghost sm" id="fClear">Clear</button></div></div>
+  <div id="cBanner"></div>
   <div id="bulk" class="bulk" hidden></div>
   <div id="clist" class="card list-card"></div><div class="pager" id="pager"></div>`;
 
@@ -895,7 +897,7 @@ async function viewContacts(v) {
     if (e.target.id === 'selAll') { $$('#clist input[data-id]').forEach(c => { c.checked = e.target.checked; e.target.checked ? st.sel.add(c.dataset.id) : st.sel.delete(c.dataset.id); }); return updBulk(); }
     const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open);
   };
-  await loadList();
+  await loadList(); drawBanner();
   const P = L.params; if (P.get('new')) openForm(null); else if (P.get('import')) viewImport(v);
 }
 
@@ -954,51 +956,212 @@ async function openDetail(id) {
   };
 }
 
+/* ---------- easy add: one by one, paste many, from my phone ---------- */
+const nameParts = full => { const w = String(full || '').trim().split(/\s+/).filter(Boolean); return { first_name: w[0] || null, last_name: w.slice(1).join(' ') || null }; };
+function parsePasted(text) {
+  const items = String(text || '').split(/[\n,;|]+/).map(s => s.trim()).filter(Boolean);
+  const out = [], bad = []; let pending = '';
+  const clean = s => s.replace(/[()\-:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const it of items) {
+    const ms = [...it.matchAll(/\+?\d[\d\s\-().]{6,16}\d/g)];
+    if (!ms.length) {
+      if (!pending && out.length && !out[out.length - 1].name) out[out.length - 1].name = clean(it);
+      else { if (pending) bad.push(pending); pending = clean(it); }
+      continue;
+    }
+    let prev = 0;
+    ms.forEach((m, i) => {
+      let name = clean(it.slice(prev, m.index)); prev = m.index + m[0].length;
+      if (i === ms.length - 1 && !name) name = clean(it.slice(prev));
+      if (pending) { if (!name) name = pending; else bad.push(pending); pending = ''; }
+      out.push({ name, raw: m[0].trim(), e164: normPhone(m[0]) });
+    });
+  }
+  if (pending) bad.push(pending);
+  return { out, bad };
+}
+function parseVcf(text) {
+  const unfolded = String(text || '').replace(/=\r?\n/g, '').replace(/\r?\n[ \t]/g, '');
+  const out = [];
+  const qp = s => { try { return decodeURIComponent(s.replace(/=([0-9A-F]{2})/gi, '%$1')); } catch (e) { return s; } };
+  for (const card of unfolded.split(/BEGIN:VCARD/i).slice(1)) {
+    let fn = '', nn = ''; const tels = [];
+    for (const ln of card.split(/\r?\n/)) {
+      const i = ln.indexOf(':'); if (i < 0) continue;
+      const key = ln.slice(0, i).toUpperCase(); let val = ln.slice(i + 1); if (/QUOTED-PRINTABLE/.test(key)) val = qp(val);
+      if (/^FN(;|$)/.test(key)) fn = fn || val.trim();
+      else if (/^N(;|$)/.test(key)) { const p = val.split(';'); nn = nn || [p[1], p[0]].filter(Boolean).join(' ').trim(); }
+      else if (/^TEL(;|$)/.test(key)) tels.push(val.trim());
+    }
+    const good = tels.map(t => ({ raw: t, e164: normPhone(t) })).find(t => t.e164) || { raw: tels[0] || '', e164: null };
+    const name = fn || nn; if (name || good.raw) out.push({ name, raw: good.raw, e164: good.e164 });
+  }
+  return out;
+}
+async function classify(entries) {
+  const seen = new Set(), valid = [], invalid = []; let dupList = 0;
+  for (const e of entries) {
+    const why = !e.name ? 'No name' : !e.e164 ? 'Not a valid Ghana number' : '';
+    if (why) { invalid.push({ ...e, why }); continue; }
+    if (seen.has(e.e164)) { dupList++; continue; } seen.add(e.e164); valid.push(e);
+  }
+  const exist = new Set();
+  for (const ch of chunk(valid.map(v => v.e164), 200)) { const { data, error } = await sb.from('contacts').select('phone_e164').in('phone_e164', ch); if (error) throw error; data.forEach(d => exist.add(d.phone_e164)); }
+  const add = valid.filter(v => !exist.has(v.e164));
+  return { add, invalid, dupList, dupDb: valid.length - add.length };
+}
+async function saveEntries(entries, { consent, source }) {
+  const now = new Date().toISOString();
+  const rows = entries.map(e => ({ full_name: e.name, ...nameParts(e.name), phone_raw: e.raw, phone_e164: e.e164, source, tags: [], custom_fields: {}, ...(e.extra || {}),
+    consent_status: consent ? 'granted' : 'unknown', consent_note: consent ? 'Confirmed by admin when adding' : null, consent_date: consent ? now : null }));
+  let added = 0;
+  for (const ch of chunk(rows, 200)) { const { data, error } = await sb.from('contacts').upsert(ch, { onConflict: 'phone_e164', ignoreDuplicates: true }).select('id'); if (error) throw error; added += data.length; }
+  if (added) L.audit('contacts_added', 'contact', null, { source, count: added });
+  return added;
+}
+
+function addSheet(tab = 'quick') {
+  let added = 0;
+  modal(`<h3>Add contacts</h3>
+    <div class="pills" id="asTabs"><button class="pill" data-t="quick">One by one</button><button class="pill" data-t="paste">Type or paste many</button><button class="pill" data-t="phone">From my phone</button><button class="pill" data-t="file">Spreadsheet</button></div>
+    <div id="asBody" style="margin-top:.8rem"></div>
+    <div class="card" style="margin-top:.8rem;padding:.8rem"><label class="check" style="margin:0"><input type="checkbox" id="asConsent" ${localStorage.getItem('lola_agreed') === '1' ? 'checked' : ''}> <span><b>These people agreed to receive my messages</b></span></label>
+      <p class="sub" style="margin:.3rem 0 0;font-size:.82rem">LOLA only sends to people marked as agreed. You can change this later.</p></div>
+    <div class="row end" style="margin-top:.8rem"><button class="btn ghost" data-close>Done</button></div>`);
+  const dlg = $('#formDlg'); dlg.onclose = () => { dlg.onclose = null; if (added) { loadMeta().catch(() => {}); if ($('#clist')) { loadList(); drawBanner(); } } };
+  $('#asConsent').onchange = e => { try { localStorage.setItem('lola_agreed', e.target.checked ? '1' : '0'); } catch (x) {} };
+  const consent = () => $('#asConsent').checked;
+
+  const renderReview = (box, res, source) => {
+    const n = res.add.length;
+    box.innerHTML = `<div class="card" style="padding:.8rem;margin-top:.6rem"><b>${fmt(n)} ready to add</b>
+      <div class="sub" style="margin:.2rem 0 .4rem">${fmt(res.dupDb + res.dupList)} already saved or repeated · ${fmt(res.invalid.length)} could not be read</div>
+      ${n ? `<details><summary class="link" style="cursor:pointer">See the list</summary><ul class="list sres">${res.add.slice(0, 300).map(e => `<li><span>${esc(e.name)} <small>${esc(localPhone(e.e164))}</small></span></li>`).join('')}</ul></details>` : ''}
+      ${res.invalid.length ? `<details><summary class="link" style="cursor:pointer;color:var(--bad)">Check these (${res.invalid.length})</summary><ul class="list sres">${res.invalid.slice(0, 80).map(e => `<li><span>${esc(e.name || '(no name)')} ${esc(e.raw || '')}</span><small>${esc(e.why)}</small></li>`).join('')}</ul></details>` : ''}
+      <button class="btn primary" id="rvAdd" style="margin-top:.6rem" ${n ? '' : 'disabled'}>Add ${fmt(n)} contact${n === 1 ? '' : 's'}</button></div>`;
+    $('#rvAdd').onclick = async () => {
+      const b = $('#rvAdd'); b.disabled = true; b.textContent = 'Adding…';
+      try { const k = await saveEntries(res.add, { consent: consent(), source }); added += k; box.innerHTML = `<div class="good">✅ ${fmt(k)} contact${k === 1 ? '' : 's'} added.${res.dupDb ? ` ${fmt(res.dupDb)} were already saved.` : ''} Tap <b>Done</b> to see them.</div>`; const t = $('#pText'); if (t) t.value = ''; }
+      catch (e) { toast(e.message || 'Could not add', 'err'); b.disabled = false; b.textContent = 'Try again'; }
+    };
+  };
+  const review = async (box, entries, source, bad = []) => {
+    box.innerHTML = '<div class="skel" style="height:60px;margin-top:.6rem"></div>';
+    try { const res = await classify(entries); bad.forEach(b => res.invalid.push({ name: b, raw: '', why: 'No phone number' })); renderReview(box, res, source); }
+    catch (e) { box.innerHTML = `<div class="bad">${esc(e.message || e)}</div>`; }
+  };
+
+  const tabs = {
+    quick() {
+      $('#asBody').innerHTML = `<div class="stack">
+        <label>Full name<input id="qName" autocomplete="off" autocapitalize="words" placeholder="e.g. Ama Mensah"></label>
+        <label>Phone number<input id="qPhone" inputmode="tel" autocomplete="off" placeholder="e.g. 0244123456"></label>
+        <details><summary class="link" style="cursor:pointer">More details (optional)</summary><div class="fgrid2" style="margin-top:.6rem">
+          <label>Email<input id="qEmail" type="email"></label><label>Class<input id="qClass"></label><label>Level<input id="qLevel"></label><label>Department<input id="qDept"></label><label>Programme<input id="qProg"></label><label>Tags<input id="qTags" placeholder="comma separated"></label></div></details>
+        <button class="btn primary" id="qAdd">Add and next</button>
+        <p class="sub" id="qMsg" style="margin:0">Type a name and a number, then tap Add. The boxes clear so you can add the next person.</p></div>`;
+      const go = async () => {
+        const name = $('#qName').value.trim(), raw = $('#qPhone').value.trim(), e164 = normPhone(raw);
+        if (!name) return toast('Type the full name.', 'err');
+        if (!e164) return toast('That phone number does not look right. Example: 0244123456', 'err');
+        const v = id => $(id).value.trim(); const email = v('#qEmail');
+        const extra = { email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null, class: v('#qClass') || null, level: v('#qLevel') || null, department: v('#qDept') || null, programme: v('#qProg') || null, tags: normTags(v('#qTags')) };
+        const btn = $('#qAdd'); btn.disabled = true;
+        try {
+          const n = await saveEntries([{ name, raw, e164, extra }], { consent: consent(), source: 'Quick add' });
+          if (n) { added++; $('#qMsg').innerHTML = `✅ <b>${esc(name)}</b> added. ${added} added so far.`; } else $('#qMsg').textContent = '⚠️ That number is already saved.';
+          ['#qName', '#qPhone', '#qEmail', '#qClass', '#qLevel', '#qDept', '#qProg', '#qTags'].forEach(i => $(i).value = ''); $('#qName').focus();
+        } catch (e) { toast(e.message || 'Could not add', 'err'); }
+        btn.disabled = false;
+      };
+      $('#qAdd').onclick = go;
+      $('#qName').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#qPhone').focus(); } };
+      $('#qPhone').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    },
+    paste() {
+      $('#asBody').innerHTML = `<label>Type or paste your contacts<textarea id="pText" style="min-height:140px" placeholder="Ama Mensah 0244123456, Kofi Boateng 0551234567, Esi Owusu 0201234567"></textarea></label>
+        <p class="sub" style="margin:.3rem 0">Write each person's <b>name then number</b>. Put a comma between people (or one person per line). LOLA reads them all and adds them together.</p><div id="pRes"></div>`;
+      $('#pText').oninput = debounce(() => { const { out, bad } = parsePasted($('#pText').value); if (!out.length && !bad.length) { $('#pRes').innerHTML = ''; return; } review($('#pRes'), out, 'Pasted list', bad); }, 450);
+    },
+    phone() {
+      const sup = 'contacts' in navigator && 'ContactsManager' in window;
+      $('#asBody').innerHTML = `<div class="stack"><button class="btn primary" id="pkBtn" ${sup ? '' : 'disabled'}>${ic('users')} Choose contacts from my phone</button>
+        ${sup ? '<p class="sub" style="margin:0">Your phone shows its contact list. Tick the people you want, then confirm.</p>' : '<div class="warn">Your browser cannot open the phone contact list. This works in Chrome on Android. On iPhone use the file option below.</div>'}
+        <label>Or choose a contacts file (.vcf)<input type="file" id="vcfFile" accept=".vcf,text/vcard,text/x-vcard"></label>
+        <p class="sub" style="margin:0">To get a .vcf file: open your phone's Contacts app, choose Share or Export, save the file, then pick it here.</p><div id="pkRes"></div></div>`;
+      $('#pkBtn').onclick = async () => {
+        try {
+          const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true }); if (!picked.length) return;
+          const entries = picked.map(c => { const tels = c.tel || []; const good = tels.map(t => ({ raw: t, e164: normPhone(t) })).find(t => t.e164) || { raw: tels[0] || '', e164: null }; return { name: ((c.name || [])[0] || '').trim(), raw: good.raw, e164: good.e164 }; });
+          review($('#pkRes'), entries, 'Phone contacts');
+        } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open your contacts. Try the file option.', 'err'); }
+      };
+      $('#vcfFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 8e6) return toast('File too large.', 'err'); review($('#pkRes'), parseVcf(await f.text()), 'Contacts file'); };
+    },
+    file() {
+      $('#asBody').innerHTML = `<div class="stack"><p class="sub" style="margin:0">Have a spreadsheet (Excel or CSV) of names and numbers?</p><button class="btn primary" id="spBtn">${ic('upload')} Open spreadsheet import</button></div>`;
+      $('#spBtn').onclick = () => { dlg.onclose = null; closeModal(); viewImport($('#view')); };
+    }
+  };
+  const show = t => { $$('#asTabs .pill').forEach(p => p.classList.toggle('on', p.dataset.t === t)); tabs[t](); };
+  $('#asTabs').onclick = e => { const t = e.target.dataset.t; if (t) show(t); };
+  show(tab); if (tab === 'quick') setTimeout(() => $('#qName') && $('#qName').focus(), 100);
+}
+
+async function drawBanner() {
+  const b = $('#cBanner'); if (!b) return;
+  const { count } = await sb.from('contacts').select('id', { count: 'exact', head: true }).eq('consent_status', 'unknown').eq('opted_out', false);
+  b.innerHTML = count ? `<div class="warn" style="margin-bottom:.8rem"><b>${fmt(count)} contact${count === 1 ? '' : 's'}</b> not marked as agreed yet, so ${count === 1 ? 'it' : 'they'} can't be messaged. <button class="link" id="bnAgree" style="padding:0 0 0 .3rem;min-height:0;font-weight:700">Mark ${count === 1 ? 'it' : 'them'} as agreed</button></div>` : '';
+  const a = $('#bnAgree'); if (!a) return;
+  a.onclick = async () => {
+    if (!await confirmDialog('Mark as agreed?', `Only do this if these ${count} people agreed to receive your messages.`, 'Yes, they agreed')) return;
+    const ids = []; for (let p = 0; ; p++) { const { data, error } = await sb.from('contacts').select('id').eq('consent_status', 'unknown').eq('opted_out', false).order('id').range(p * 1000, p * 1000 + 999); if (error) return toast(error.message, 'err'); ids.push(...data.map(x => x.id)); if (data.length < 1000) break; }
+    let done = 0; for (const ch of chunk(ids, 200)) { const { data, error } = await sb.rpc('bulk_set_consent', { p_ids: ch, p_status: 'granted', p_note: 'Confirmed by admin' }); if (error) return toast(error.message, 'err'); done += data; }
+    L.audit('consent_bulk_set', 'contact', null, { status: 'granted', updated: done, via: 'banner' }); toast(`${fmt(done)} marked as agreed.`, 'ok'); drawBanner(); if ($('#clist')) loadList();
+  };
+}
+
 function openForm(c) {
+  if (!c) return addSheet('quick');
   const v = k => esc(c?.[k] ?? '');
   const cf = st.defs.map(d => `<label>${esc(d.label)}<input name="cf_${d.key}" value="${esc(c?.custom_fields?.[d.key] ?? '')}"></label>`).join('');
-  modal(`<h3>${c ? 'Edit contact' : 'Add contact'}</h3>
-  <form id="cForm" class="stack" novalidate><div class="fgrid2">
-    <label>First name<input name="first_name" value="${v('first_name')}"></label>
-    <label>Last name<input name="last_name" value="${v('last_name')}"></label>
-    <label>Phone number *<input name="phone_raw" inputmode="tel" placeholder="0244123456" value="${c ? esc(localPhone(c.phone_e164)) : ''}"></label>
-    <label>Email<input name="email" type="email" value="${v('email')}"></label>
-    <label>Class<input name="class" value="${v('class')}" list="dlC"></label>
-    <label>Level<input name="level" value="${v('level')}" list="dlL"></label>
-    <label>Department<input name="department" value="${v('department')}" list="dlD"></label>
-    <label>Programme<input name="programme" value="${v('programme')}"></label>
-    <label>Gender (optional)<select name="gender"><option value="">—</option>${['Male', 'Female', 'Other'].map(g => `<option ${c?.gender === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
-    <label>Source<input name="source" value="${v('source')}" placeholder="e.g. Hall meeting"></label>${cf}</div>
-    <label>Tags (comma separated)<input name="tags" value="${esc((c?.tags || []).join(', '))}"></label>
-    <label>Consent<select name="consent_status">${Object.entries(CONSENT).map(([k, l]) => `<option value="${k}" ${(c?.consent_status || 'unknown') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label>How was consent obtained? (required if Consented)<input name="consent_note" value="${v('consent_note')}" placeholder="e.g. Signed list at rally, 12 Nov"></label>
-    <label class="check"><input type="checkbox" name="opted_out" ${c?.opted_out ? 'checked' : ''}> Opted out (never message)</label>
+  modal(`<h3>Edit contact</h3>
+  <form id="cForm" class="stack" novalidate>
+    <label>Full name *<input name="full_name" autocomplete="off" value="${v('full_name')}"></label>
+    <label>Phone number *<input name="phone_raw" inputmode="tel" placeholder="0244123456" value="${esc(localPhone(c.phone_e164))}"></label>
+    <label class="check"><input type="checkbox" name="agreed" ${c.consent_status === 'granted' && !c.opted_out ? 'checked' : ''}> Agreed to receive my messages</label>
+    <label class="check"><input type="checkbox" name="opted_out" ${c.opted_out ? 'checked' : ''}> Opted out (never message)</label>
+    <details><summary class="link" style="cursor:pointer">More details (optional)</summary>
+      <div class="fgrid2" style="margin-top:.6rem">
+        <label>First name<input name="first_name" value="${v('first_name')}"></label><label>Last name<input name="last_name" value="${v('last_name')}"></label>
+        <label>Email<input name="email" type="email" value="${v('email')}"></label><label>Class<input name="class" value="${v('class')}" list="dlC"></label>
+        <label>Level<input name="level" value="${v('level')}" list="dlL"></label><label>Department<input name="department" value="${v('department')}" list="dlD"></label>
+        <label>Programme<input name="programme" value="${v('programme')}"></label>
+        <label>Gender<select name="gender"><option value="">—</option>${['Male', 'Female', 'Other'].map(g => `<option ${c?.gender === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+        <label>Source<input name="source" value="${v('source')}"></label>${cf}</div>
+      <label style="margin-top:.6rem">Tags (comma separated)<input name="tags" value="${esc((c?.tags || []).join(', '))}"></label></details>
     <datalist id="dlC">${(st.facets.class || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dlL">${(st.facets.level || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <datalist id="dlD">${(st.facets.department || []).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit" id="cSave">Save</button></div></form>`);
   $('#cForm').onsubmit = async e => {
     e.preventDefault(); const f = e.target.elements; const g = n => (f[n]?.value || '').trim();
-    const e164 = normPhone(g('phone_raw'));
-    if (!e164) return toast('Enter a valid Ghana mobile number, e.g. 0244123456.', 'err');
+    const full = g('full_name'); if (!full) return toast('Type the full name.', 'err');
+    const e164 = normPhone(g('phone_raw')); if (!e164) return toast('Enter a valid Ghana mobile number, e.g. 0244123456.', 'err');
     if (g('email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(g('email'))) return toast('That email looks invalid.', 'err');
-    let status = g('consent_status'); const out = f.opted_out.checked || status === 'withdrawn';
-    if (out) status = 'withdrawn';
-    if (status === 'granted' && !g('consent_note')) return toast('Say how consent was obtained.', 'err');
+    const out = f.opted_out.checked; const status = out ? 'withdrawn' : f.agreed.checked ? 'granted' : (c.consent_status === 'granted' || c.consent_status === 'withdrawn' ? 'unknown' : c.consent_status);
     const custom = {}; st.defs.forEach(d => { const x = g('cf_' + d.key); if (x) custom[d.key] = x; });
-    const row = { first_name: g('first_name') || null, last_name: g('last_name') || null, phone_raw: g('phone_raw'), phone_e164: e164,
+    const np = nameParts(full);
+    const row = { full_name: full, first_name: g('first_name') || np.first_name, last_name: g('last_name') || np.last_name, phone_raw: g('phone_raw'), phone_e164: e164,
       email: g('email') || null, class: g('class') || null, level: g('level') || null, department: g('department') || null,
       programme: g('programme') || null, gender: g('gender') || null, source: g('source') || null, tags: normTags(g('tags')),
-      custom_fields: custom, consent_status: status, consent_note: g('consent_note') || null, opted_out: out,
-      consent_date: status === 'granted' ? (c?.consent_date || new Date().toISOString()) : (c?.consent_date || null),
-      full_name: [g('first_name'), g('last_name')].filter(Boolean).join(' ') || null };
+      custom_fields: custom, consent_status: status, consent_note: status === 'granted' ? (c.consent_note || 'Confirmed by admin') : (c.consent_note || null), opted_out: out,
+      consent_date: status === 'granted' ? (c.consent_date || new Date().toISOString()) : (c.consent_date || null) };
     const btn = $('#cSave'); btn.disabled = true;
-    const q = c ? sb.from('contacts').update(row).eq('id', c.id).select('id').single() : sb.from('contacts').insert(row).select('id').single();
-    const { data, error } = await q; btn.disabled = false;
+    const { data, error } = await sb.from('contacts').update(row).eq('id', c.id).select('id').single(); btn.disabled = false;
     if (error) return toast(error.code === '23505' ? 'A contact with this phone number already exists.' : error.message, 'err');
-    L.audit(c ? 'contact_edited' : 'contact_added', 'contact', data.id, { phone: e164 });
-    closeModal(); toast(c ? 'Contact updated.' : 'Contact added.', 'ok');
-    loadMeta().then(() => {}); loadList();
+    L.audit('contact_edited', 'contact', data.id, { phone: e164 });
+    closeModal(); toast('Contact updated.', 'ok'); loadMeta().then(() => {}); loadList();
   };
 }
 
@@ -1056,14 +1219,13 @@ async function bulkAction(k) {
   if (k === 'consent') {
     modal(`<h3>Set consent for ${ids.length} contacts</h3><p class="sub">Only mark Consented if these people agreed to receive your messages. Opted-out contacts are never re-enabled here.</p>
       <form id="csForm" class="stack"><label>Status<select name="s"><option value="granted">Consented</option><option value="pending">Pending</option><option value="unknown">Unknown</option><option value="withdrawn">Opted out</option></select></label>
-      <label>How was consent obtained? (required for Consented)<input name="n" placeholder="e.g. Signed list at rally, 12 Nov"></label>
+      <label>Note (optional)<input name="n" placeholder="e.g. Signed list at rally, 12 Nov"></label>
       <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Apply</button></div></form>`);
     $('#csForm').onsubmit = async e => {
       e.preventDefault(); const s = e.target.elements.s.value, n = e.target.elements.n.value.trim();
-      if (s === 'granted' && !n) return toast('Say how consent was obtained.', 'err');
       if (!await confirmDialog('Apply consent change?', `${ids.length} contact(s) will be set to "${CONSENT[s]}".`, 'Apply')) return;
       let done = 0;
-      for (const ch of chunk(ids, 200)) { const { data, error } = await sb.rpc('bulk_set_consent', { p_ids: ch, p_status: s, p_note: n || null }); if (error) return toast(error.message, 'err'); done += data; }
+      for (const ch of chunk(ids, 200)) { const { data, error } = await sb.rpc('bulk_set_consent', { p_ids: ch, p_status: s, p_note: n || (s === 'granted' ? 'Confirmed by admin' : null) }); if (error) return toast(error.message, 'err'); done += data; }
       L.audit('consent_bulk_set', 'contact', null, { status: s, note: n, requested: ids.length, updated: done });
       closeModal(); toast(`${done} contact(s) updated.` + (done < ids.length ? ' Opted-out contacts were skipped.' : ''), 'ok'); loadList();
     };
@@ -1145,7 +1307,7 @@ async function viewImport(v) {
       <h2 style="margin-top:.6rem">Consent for these contacts</h2>
       <p class="sub">Having a number is not consent. Only choose Consented if these people agreed to receive your messages.</p>
       <div class="fgrid2"><label>Status<select id="iCons"><option value="unknown">Unknown (cannot be messaged yet)</option><option value="pending">Pending</option><option value="granted">Consented</option></select></label>
-      <label>How consent was obtained<input id="iNote" placeholder="Required if Consented"></label>
+      <label>Note (optional)<input id="iNote" placeholder="e.g. Signed list at rally"></label>
       <label>Source label<input id="iSrc" value="${esc(imp.name)}" maxlength="80"></label></div>
       <div class="row"><button class="btn ghost" id="iCancel">Cancel</button><button class="btn primary" id="iCheck">Check data</button></div>`;
     $$('[data-map]').forEach(s => s.onchange = () => { imp.map[s.dataset.map] = Number(s.value); $('#iRes').innerHTML = ''; });
@@ -1161,7 +1323,6 @@ async function viewImport(v) {
   const analyze = async () => {
     if (!(imp.map.phone >= 0)) return toast('Choose which column holds the phone number.', 'err');
     const cons = $('#iCons').value, note = $('#iNote').value.trim(), src = $('#iSrc').value.trim();
-    if (cons === 'granted' && !note) return toast('Say how consent was obtained.', 'err');
     const btn = $('#iCheck'); btn.disabled = true; btn.textContent = 'Checking…';
     const get = (r, k) => imp.map[k] >= 0 ? String(r[imp.map[k]] ?? '').trim().slice(0, 200) : '';
     const seen = new Set(), valid = [], invalid = []; let dupFile = 0; const nowIso = new Date().toISOString();
@@ -1175,7 +1336,7 @@ async function viewImport(v) {
         phone_raw: raw, phone_e164: e164, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : null,
         class: get(r, 'class') || null, level: get(r, 'level') || null, department: get(r, 'department') || null, programme: get(r, 'programme') || null,
         gender: get(r, 'gender') || null, tags: normTags(get(r, 'tags')), custom_fields: cf, source: get(r, 'source') || src || null,
-        consent_status: cons, consent_note: cons === 'granted' ? note : null, consent_date: cons === 'granted' ? nowIso : null });
+        consent_status: cons, consent_note: cons === 'granted' ? (note || 'Confirmed by admin') : null, consent_date: cons === 'granted' ? nowIso : null });
     });
     const existing = new Set();
     for (const ch of chunk(valid.map(x => x.phone_e164), 200)) {
@@ -1353,6 +1514,7 @@ function segForm(seg) {
   draw();
 }
 
+L.parseContacts = parsePasted; L.parseVcf = parseVcf; L.addSheet = addSheet;
 L.util = { $, $$, chunk, debounce, csvCell, download, modal, closeModal, today, safeQ, errBox, localPhone };
 L.getMeta = async () => { await loadMeta(); return st; };
 L.exportContacts = exportCsv;
@@ -1391,6 +1553,8 @@ const DEFAULT_FB = { first_name: 'Student', full_name: 'Student' };
 const rx = () => /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*(?:\|([^{}]*))?\}\}/g;
 function valueOf(c, key) {
   if (key === 'phone_number') return localPhone(c.phone_e164);
+  if (key === 'first_name') return String(c.first_name || String(c.full_name || '').trim().split(/\s+/)[0] || '').trim();
+  if (key === 'last_name') return String(c.last_name || String(c.full_name || '').trim().split(/\s+/).slice(1).join(' ') || '').trim();
   if (BASE.includes(key)) return String(c[key] ?? '').trim();
   return String(c.custom_fields?.[key] ?? '').trim();
 }
@@ -1411,15 +1575,15 @@ function unknownKeys(tpl, defs) {
 const STOP_LINE = '\nReply STOP to opt out.';
 
 /* ---------- composer state ---------- */
-const blank = () => ({ id: null, name: '', body: '', sel: { contacts: [], groups: [], segments: [] }, names: { c: {}, g: {}, s: {} }, stop: false, res: null, resKey: '' });
+const blank = () => ({ id: null, name: '', body: '', sel: { contacts: [], groups: [], segments: [] }, names: { c: {}, g: {}, s: {} }, stop: false, stopText: '', res: null, resKey: '' });
 let cmp = blank(); let prov = null; let defs = [];
 const LS = 'lola_cmp_draft';
-const saveLocal = debounce(() => { try { localStorage.setItem(LS, JSON.stringify({ id: cmp.id, name: cmp.name, body: cmp.body, sel: cmp.sel, names: cmp.names, stop: cmp.stop, at: Date.now() })); } catch (e) {} }, 400);
+const saveLocal = debounce(() => { try { localStorage.setItem(LS, JSON.stringify({ id: cmp.id, name: cmp.name, body: cmp.body, sel: cmp.sel, names: cmp.names, stop: cmp.stop, stopText: cmp.stopText, at: Date.now() })); } catch (e) {} }, 400);
 const clearLocal = () => { try { localStorage.removeItem(LS); } catch (e) {} };
 L.composeFrom = row => {
   cmp = blank(); cmp.id = row.id || null; cmp.name = row.name || ''; cmp.body = row.body || '';
   const rs = row.recipient_selection || {}; cmp.sel = { contacts: rs.contacts || [], groups: rs.groups || [], segments: rs.segments || [] };
-  cmp.names = rs.names || { c: {}, g: {}, s: {} }; cmp.stop = !!rs.stop;
+  cmp.names = rs.names || { c: {}, g: {}, s: {} }; cmp.stop = !!rs.stop; cmp.stopText = rs.stopText || '';
 };
 
 /* ---------- recipients ---------- */
@@ -1448,7 +1612,7 @@ async function resolveRecipients() {
 
 /* ---------- compute everything shown in the summary ---------- */
 function compute() {
-  const body = cmp.body + (cmp.stop ? STOP_LINE : '');
+  const body = cmp.body + (cmp.stop && cmp.stopText.trim() ? '\n' + cmp.stopText.trim() : '');
   const res = cmp.res?.eligible || []; const price = prov?.price_per_segment ? Number(prov.price_per_segment) : null;
   const unknown = unknownKeys(cmp.body, defs); let segs = 0; const missingBy = {}; const rendered = [];
   for (const c of res) {
@@ -1472,24 +1636,26 @@ async function viewComposer(v) {
     if (c.status !== 'draft') return toast('Only drafts can be edited.', 'err');
     L.composeFrom(c);
   } else if (!cmp.name && !cmp.body && !cmp.sel.groups.length && !cmp.sel.segments.length && !cmp.sel.contacts.length) {
-    try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && (d.body || d.name)) { L.composeFrom({ ...d, recipient_selection: { ...d.sel, names: d.names, stop: d.stop } }); cmp.id = d.id; toast('Restored your unsaved local draft.'); } } catch (e) {}
+    try { const d = JSON.parse(localStorage.getItem(LS) || 'null'); if (d && (d.body || d.name)) { L.composeFrom({ ...d, recipient_selection: { ...d.sel, names: d.names, stop: d.stop, stopText: d.stopText } }); cmp.id = d.id; toast('Restored your unsaved local draft.'); } } catch (e) {}
   }
-  const phBtns = [...BASE, ...defs.map(d => d.key)].map(k => `<button type="button" data-ph="${k}">{{${k}}}</button>`).join('');
+  const PL = { first_name: 'First name', last_name: 'Last name', full_name: 'Full name', phone_number: 'Phone number', class: 'Class', level: 'Level', department: 'Department', programme: 'Programme' };
+  const phBtns = [...BASE, ...defs.map(d => d.key)].map(k => `<button type="button" data-ph="${k}">+ ${esc(PL[k] || defs.find(d => d.key === k)?.label || k)}</button>`).join('');
   v.innerHTML = `
   <div class="page-head"><div><h1>${cmp.id ? 'Edit draft' : 'SMS Composer'}</h1><p class="sub">Write, personalise and check your message before anything is sent.</p></div>
     <button class="btn ghost sm" id="cNew">Start over</button></div>
   <div class="grid2">
    <div class="stack">
     <div class="card stack">
-      <label>Campaign name<input id="cName" maxlength="100" value="${esc(cmp.name)}" placeholder="e.g. SRC campaign update"></label>
+      <label>Campaign name <small style="font-weight:400">(only for you to find it later. Nobody else sees it)</small><input id="cName" maxlength="100" value="${esc(cmp.name)}" placeholder="e.g. SRC campaign update"></label>
       <div><b style="font-size:.85rem;color:var(--text2)">Recipients</b>
         <div class="chips" id="cChips" style="margin:.4rem 0"></div>
         <button class="btn ghost sm" id="cPick">${ic('plus')} Choose recipients</button></div>
       <label>Message<textarea id="cBody" placeholder="Hello {{first_name}}, I am reaching out to share an important update with you.">${esc(cmp.body)}</textarea></label>
-      <div class="ph" id="cPh">${phBtns}</div>
-      <p class="sub" style="margin:0">Add a fallback like <code>{{first_name|Student}}</code>. Without one, <i>first_name</i> and <i>full_name</i> default to "Student"; other fields must have a value or a fallback.</p>
+      <div><div class="sub" style="margin:0 0 .35rem;font-weight:600">To put a person's name in your message: tap where you want it, then tap a button</div><div class="ph" id="cPh">${phBtns}</div></div>
+      <p class="sub" style="margin:0">LOLA fills the name in for each person when sending. Example: <i>Hello {{first_name}}, thank you for your support.</i> is sent as <i>Hello Ama, thank you for your support.</i> If a name is missing it says "Student". The previews below show exactly what people will get.</p>
       <div class="row"><select id="cTpl" style="flex:1;min-width:160px"><option value="">Use a template…</option>${(tpls || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><button class="btn ghost sm" id="cSaveTpl">Save as template</button></div>
-      <label class="check"><input type="checkbox" id="cStop" ${cmp.stop ? 'checked' : ''}> Add "Reply STOP to opt out." (you record opt-outs under Settings)</label>
+      <label class="check"><input type="checkbox" id="cStop" ${cmp.stop ? 'checked' : ''}> Add an opt-out line (a sender name is one-way, so people cannot reply STOP)</label>
+      <input id="cStopT" maxlength="100" placeholder="e.g. To stop messages, WhatsApp STOP to 0544000000" value="${esc(cmp.stopText)}" ${cmp.stop ? '' : 'hidden'}>
       <div class="counter" id="cCount"></div><div id="cWarn" class="stack"></div>
     </div>
     <div class="card"><h2>Preview as real recipients</h2><div id="cPrev"><p class="sub">Choose recipients and write a message to see up to five real previews.</p></div></div>
@@ -1518,9 +1684,10 @@ async function viewComposer(v) {
     x.rendered.forEach(q => { if (prevList.length < 5 && !seen.has(q.text)) { seen.add(q.text); prevList.push(q); } });
     $('#cPrev').innerHTML = prevList.length ? prevList.map(q => `<div class="prev">${esc(q.text)}<small>To ${esc(q.c.full_name || 'No name')} (${localPhone(q.c.phone_e164)}) · ${q.info.chars} chars · ${q.info.enc === 'GSM7' ? 'GSM-7' : 'Unicode'} · ${q.info.segs} segment${q.info.segs === 1 ? '' : 's'}</small></div>`).join('') : '<p class="sub">Choose recipients and write a message to see previews.</p>';
     const bal = prov?.last_balance != null ? Number(prov.last_balance) : null;
-    const problems = !cmp.name.trim() ? 'Add a campaign name.' : !cmp.body.trim() ? 'Write a message.' : !r ? 'Choose recipients.' : !r.eligible.length ? 'No eligible recipients.' : x.unknown.length ? 'Fix unknown placeholders.' : mk.length ? 'Some recipients are missing fields.' : '';
+    const problems = !cmp.name.trim() ? 'Add a campaign name.' : !cmp.body.trim() ? 'Write a message.' : !r ? 'Choose recipients.' : !r.eligible.length ? 'No eligible recipients.' : (cmp.stop && !cmp.stopText.trim()) ? 'Write the opt-out line, or untick it.' : x.unknown.length ? 'Fix unknown placeholders.' : mk.length ? 'Some recipients are missing fields.' : '';
     const costTxt = x.cost != null ? 'GHS ' + x.cost.toFixed(2) + ' (estimate)' : 'Set price per segment in Settings';
     $('#cSum').innerHTML = `<h2>Summary</h2>
+      <div class="kv"><span>People will see this sender</span><b>${esc(prov?.sender_id || 'Not set: open Settings')}</b></div>
       <div class="kv"><span>Eligible recipients</span><b>${r ? fmt(r.eligible.length) : '—'}</b></div>
       <div class="kv"><span>Excluded (no consent / opted out)</span><b>${r ? fmt(r.excluded) : '—'}</b></div>
       <div class="kv"><span>Total SMS segments</span><b>${r ? fmt(x.segs) : '—'}</b></div>
@@ -1547,7 +1714,8 @@ async function viewComposer(v) {
   chips(); await refreshRecipients();
   $('#cName').oninput = e => { cmp.name = e.target.value; saveLocal(); draw(); };
   $('#cBody').oninput = e => { cmp.body = e.target.value; changed(); };
-  $('#cStop').onchange = e => { cmp.stop = e.target.checked; changed(); };
+  $('#cStop').onchange = e => { cmp.stop = e.target.checked; $('#cStopT').hidden = !cmp.stop; changed(); };
+  $('#cStopT').oninput = e => { cmp.stopText = e.target.value; changed(); };
   $('#cPh').onclick = e => { const k = e.target.dataset.ph; if (!k) return; const ta = $('#cBody'); const s = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, s) + `{{${k}}}` + ta.value.slice(ta.selectionEnd ?? s); cmp.body = ta.value; ta.focus(); changed(); };
   $('#cTpl').onchange = e => { const t = (tpls || []).find(x => x.id === e.target.value); if (t) { cmp.body = t.body; $('#cBody').value = t.body; changed(); } };
   $('#cNew').onclick = async () => { if ((cmp.name || cmp.body) && !await confirmDialog('Start over?', 'The current unsaved composer content will be cleared.', 'Clear')) return; cmp = blank(); clearLocal(); location.hash = '#/composer'; viewComposer(v); };
@@ -1577,7 +1745,7 @@ async function viewComposer(v) {
 
   /* ----- persistence ----- */
   async function persist() {
-    const row = { name: cmp.name.trim(), body: cmp.body, recipient_selection: { ...cmp.sel, names: cmp.names, stop: cmp.stop } };
+    const row = { name: cmp.name.trim(), body: cmp.body, recipient_selection: { ...cmp.sel, names: cmp.names, stop: cmp.stop, stopText: cmp.stopText } };
     if (cmp.id) { const { data, error } = await sb.from('campaigns').update(row).eq('id', cmp.id).eq('status', 'draft').select().single(); if (error) throw error; return data; }
     const { data, error } = await sb.from('campaigns').insert(row).select().single(); if (error) throw error;
     cmp.id = data.id; L.audit('campaign_created', 'campaign', data.id, { name: row.name }); return data;
@@ -1653,6 +1821,8 @@ const STATUS = { draft: 'Draft', scheduled: 'Scheduled', sending: 'Sending', pau
 const MSG_STATUS = { queued: 'Queued', submitting: 'Submitting', submitted: 'Submitted', delivered: 'Delivered', failed: 'Failed', pending: 'Pending', unknown: 'Unknown', uncertain: 'Unconfirmed', skipped: 'Skipped' };
 const when = d => d ? new Date(d).toLocaleString('en-GH', { timeZone: 'Africa/Accra', dateStyle: 'medium', timeStyle: 'short' }) : '—';
 const chip = s => `<span class="chip ${s}">${STATUS[s] || MSG_STATUS[s] || s}</span>`;
+const quiet = d => { const day = d.getUTCDay(), h = d.getUTCHours(); return day === 0 || h < 8 || h >= 19; };   // Ghana is UTC+0
+const QUIET = "Ghana's NCA guidance (as quoted by Arkesel) says promotional SMS should go out between 8:00 and 19:00 and not on Sundays.";
 L.fmtTime = when; L.statusChip = chip; L.MSG_STATUS = MSG_STATUS;
 
 /* ---------- secure backend calls ---------- */
@@ -1778,6 +1948,7 @@ async function reviewSend(c) {
     <div class="kv"><span>Balance now</span><b>${bal != null ? fmt(bal) + (unit === 'ghs' ? ' GHS' : ' credits') : 'Unavailable'}</b></div></div>
     ${err ? `<div class="warn" style="margin-top:.6rem">Balance check failed: ${esc(err)}</div>` : ''}${bal == null && !err ? '<div class="warn" style="margin-top:.6rem">The provider did not return a balance. Sending can still proceed, but credits are not verified.</div>' : ''}
     ${short ? `<div class="bad" style="margin-top:.6rem">Insufficient balance: about ${fmt(need)} needed, ${fmt(bal)} available. Sending is blocked.</div>` : ''}${noSender ? '<div class="bad" style="margin-top:.6rem">Set your Sender ID in Settings first.</div>' : ''}
+    ${quiet(new Date()) ? `<div class="warn" style="margin-top:.6rem">${QUIET} It is outside those hours now.</div>` : ''}
     <div class="prev">${esc(c.body)}</div>
     <form id="rvF" class="stack" style="margin-top:.8rem"><label>Sending method<select name="mode"><option value="immediate">Immediate (send everything now)</option><option value="batch" ${c.send_mode === 'batch' ? 'selected' : ''}>In batches</option></select></label>
       <div class="fgrid2" id="rvB" ${c.send_mode === 'batch' ? '' : 'hidden'}><label>Messages per batch (1 to 400)<input name="size" type="number" min="1" max="400" value="${c.batch_size || 50}"></label><label>Pause between batches (seconds)<input name="pause" type="number" min="0" max="3600" value="${c.batch_pause_seconds || 30}"></label></div>
@@ -1820,6 +1991,7 @@ function scheduleModal(c, changing) {
     <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${changing ? 'Update' : 'Schedule'}</button></div></form>`);
   $('#scF').onsubmit = async e => {
     e.preventDefault(); const t = new Date(e.target.elements.t.value + ':00Z'); if (isNaN(t) || t.getTime() < Date.now() + 120000) return toast('Pick a time at least a few minutes ahead.', 'err');
+    if (quiet(t) && !await confirmDialog('Outside recommended hours', QUIET + ' Schedule anyway?', 'Schedule anyway')) return;
     const { data, error } = await sb.from('campaigns').update({ status: 'scheduled', scheduled_at: t.toISOString(), driver: 'server' }).eq('id', c.id).in('status', ['draft', 'scheduled']).is('claimed_at', null).select('id');
     if (error || !data?.length) return toast(error?.message || 'Could not schedule (already started?).', 'err');
     L.audit(changing ? 'campaign_rescheduled' : 'campaign_scheduled', 'campaign', c.id, { at: t.toISOString() }); closeModal(); toast('Scheduled.', 'ok'); viewDetail($('#view'), c.id);
@@ -1980,7 +2152,11 @@ async function viewSettings(v) {
   const sid = p?.sender_id || '';
   v.innerHTML = `<div class="page-head"><div><h1>Settings</h1><p class="sub">Provider, account, data and app.</p></div></div>
   <div class="grid2 even">
-   <div class="card stack"><h2>SMS provider</h2>
+   <div class="card stack"><h2>Connect Arkesel</h2>
+     <div class="kv"><span>API key</span><b id="akStat">Checking…</b></div>
+     <form id="akF" class="stack" novalidate><label>Paste your Arkesel API key here<input type="password" name="k" autocomplete="off" placeholder="Paste the key you copied in Arkesel"></label><button class="btn primary">Save key</button></form>
+     <p class="sub" style="margin:0">The key is stored only on the server. Nobody can read it back, not even you.</p>
+     <h2 style="margin-top:.6rem">SMS provider</h2>
      <div class="kv"><span>Provider</span><b>Arkesel</b></div><div class="kv"><span>Connection</span><b>${esc(p?.connection_status || 'unknown')}</b></div><div class="kv"><span>Last successful connection</span><b>${p?.last_connected_at ? when(p.last_connected_at) : 'Never'}</b></div>
      <div class="kv"><span>Balance</span><b>${p?.last_balance != null ? fmt(p.last_balance) : 'Unavailable'}</b></div><div class="kv"><span>Last refresh</span><b>${p?.last_balance_at ? when(p.last_balance_at) : 'Never'}</b></div>
      <form id="pvF" class="stack"><label>Sender ID<input name="sid" maxlength="11" value="${esc(sid)}" placeholder="e.g. YourName"></label><div class="sub" id="sidInfo"></div>
@@ -1988,7 +2164,7 @@ async function viewSettings(v) {
        <label>Price per SMS segment (GHS) for estimates<input name="price" type="number" step="0.001" min="0" value="${p?.price_per_segment ?? ''}" placeholder="Check your Arkesel price"></label>
        <label>Your balance is shown in<select name="unit"><option value="credits" ${p?.balance_unit !== 'ghs' ? 'selected' : ''}>SMS credits</option><option value="ghs" ${p?.balance_unit === 'ghs' ? 'selected' : ''}>Ghana cedis (GHS)</option></select></label>
        <div class="row"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="pvTest">Test connection</button></div></form>
-     <p class="sub" style="margin:0">Delivery-report URL (set the token in your server secrets): <span class="mono" style="word-break:break-all">${esc(hook)}</span></p></div>
+     <button type="button" class="btn ghost" id="pvHook">Show delivery-report address</button><p class="sub" id="hookOut" style="margin:0;word-break:break-all"></p></div>
    <div class="stack">
     <div class="card stack"><h2>Change password</h2><form id="pwF" class="stack" novalidate><label>New password<input id="npw" type="password" autocomplete="new-password" minlength="10"></label><label>Confirm<input id="npw2" type="password" autocomplete="new-password" minlength="10"></label><button class="btn primary">Update password</button></form></div>
     <div class="card stack"><h2>Record opt-outs</h2><p class="sub" style="margin:0">Paste phone numbers of people who asked to stop. They are excluded from every future campaign immediately.</p><textarea id="ooT" style="min-height:90px" placeholder="0244123456&#10;0551234567"></textarea><button class="btn ghost" id="ooGo">Opt these numbers out</button></div>
@@ -1996,7 +2172,9 @@ async function viewSettings(v) {
     <div class="card stack"><h2>Install app</h2><p class="sub" style="margin:0">Android/Chrome: use the button. iPhone: Share, then "Add to Home Screen".</p><button class="btn ghost" id="inst">Install LOLA</button></div>
     <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
   L.eyes(v);
-  const si = () => { const s = $('[name=sid]').value.trim(); const ok = /^[A-Za-z0-9 ._-]{3,11}$/.test(s) && !/^\d+$/.test(s); $('#sidInfo').textContent = `${s.length}/11 characters. ${s ? (ok ? 'Format looks valid (3-11 letters/numbers). Arkesel must still approve it.' : 'Invalid: use 3-11 letters/numbers, not only digits.') : ''}`; return ok; };
+  L.api('api_key_status').then(r => { $('#akStat').textContent = r.configured ? 'Saved (ends …' + r.last4 + ')' : 'Not saved yet'; }).catch(() => { $('#akStat').textContent = 'Cannot check: is lola-api deployed?'; });
+  $('#akF').onsubmit = async e => { e.preventDefault(); const k = e.target.elements.k.value.trim(); if (k.length < 10) return toast('Paste the full key.', 'err'); try { const r = await L.api('set_api_key', { key: k }); e.target.reset(); $('#akStat').textContent = 'Saved (ends …' + r.last4 + ')'; toast('Key saved. Now press Test connection.', 'ok'); } catch (er) { toast(er.message, 'err'); } };
+  const si = () => { const s = $('[name=sid]').value.trim(); const ok = /^[A-Za-z0-9]{3,11}$/.test(s) && /[A-Za-z]/.test(s); $('#sidInfo').textContent = `${s.length}/11 characters. ${s ? (ok ? 'Format looks valid. The mobile networks must still approve it, and people cannot reply to a sender name.' : 'Invalid: use 3 to 11 letters or numbers, no spaces, at least one letter.') : ''}`; return ok; };
   $('[name=sid]').oninput = si; si();
   $('#pvF').onsubmit = async e => {
     e.preventDefault(); const f = e.target.elements; if (!si()) return toast('Sender ID format is invalid.', 'err');
@@ -2004,6 +2182,7 @@ async function viewSettings(v) {
     const { error } = p ? await sb.from('sms_provider_settings').update(row).eq('id', p.id) : await sb.from('sms_provider_settings').insert({ provider: 'arkesel', ...row });
     if (error) return toast(error.message, 'err'); L.audit('provider_settings_changed', 'settings', p?.id, { sender_id: row.sender_id, price: row.price_per_segment, unit: row.balance_unit }); toast('Saved.', 'ok'); viewSettings(v);
   };
+  $('#pvHook').onclick = async () => { try { const r = await L.api('webhook_url'); $('#hookOut').innerHTML = 'Paste this into Arkesel as your delivery-report (callback) address. Keep it private:<br><span class="mono">' + esc(r.url) + '</span>'; try { await navigator.clipboard.writeText(r.url); toast('Address copied.', 'ok'); } catch (e) { toast('Select and copy the address shown.'); } } catch (e) { toast(e.message, 'err'); } };
   $('#pvTest').onclick = async () => { try { const b = await L.api('balance'); toast(b.available ? 'Connected. Balance: ' + fmt(b.balance) : 'Connected, but the provider returned no balance.', b.available ? 'ok' : ''); viewSettings(v); } catch (e) { toast(e.message, 'err'); } };
   $('#pwF').onsubmit = async e => { e.preventDefault(); const a = $('#npw').value, b = $('#npw2').value; if (a.length < 10) return toast('Use at least 10 characters.', 'err'); if (a !== b) return toast('Passwords do not match.', 'err'); if (!await confirmDialog('Change password?', 'You stay signed in on this device.', 'Update')) return; const { error } = await sb.auth.updateUser({ password: a }); if (error) return toast(error.message, 'err'); toast('Password updated.', 'ok'); e.target.reset(); L.audit('password_changed', 'session'); };
   $('#ooGo').onclick = async () => {

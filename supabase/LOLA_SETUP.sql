@@ -1,50 +1,35 @@
 -- =====================================================================
---  LOLA  |  ONE-SHOT SETUP  |  run this file ONCE in Supabase > SQL Editor
+--  LOLA  |  ONE-SHOT INSTALL FOR A BRAND-NEW SUPABASE PROJECT
+--  Run this file ONCE in Supabase > SQL Editor.
 -- =====================================================================
---  What it does, top to bottom:
---   0. Safety checks (needs your admin email + the word WIPE)
---   1. WIPES the "public" schema of this project (all tables/data in it)
---   2. Rebuilds everything LOLA needs: tables, security (RLS), SMS engine,
---      analytics helpers, auto-generated private secrets, admin auto-link,
---      private file storage buckets, and the every-minute scheduler
---   3. Locks down permissions and prints a summary
+--  It does NOT delete anything. It builds, top to bottom:
+--   1. 16 tables with Row Level Security (only your admin can read/write)
+--   2. Phone-number cleaning, consent rules, groups and smart segments
+--   3. The SMS sending engine, delivery tracking, analytics helpers
+--   4. Private auto-generated secrets (webhook + scheduler)
+--   5. "First login you create becomes the one and only admin"
+--   6. Two private storage buckets (cloud backups, import archive)
+--   7. The every-minute scheduler for scheduled campaigns
+--   8. A final permission lock-down and a summary result
 --
---  If ANY step fails, Supabase rolls the whole run back: nothing changes.
+--  Safe by design:
+--   * If LOLA is already installed, it stops and changes nothing.
+--   * If any step fails, Supabase rolls the whole run back.
 --
---  EDIT ONLY THE 3 VALUES BELOW (or let setup.html fill them in for you).
+--  Optional: set admin_email below to allow only that email to become admin.
+--  Leave it empty and the first user you create in Authentication becomes admin.
 -- =====================================================================
 create temp table _lola_cfg as select
-  'PUT_YOUR_ADMIN_EMAIL_HERE'::text   as admin_email,        -- the email you will sign in with
-  'TYPE_WIPE_TO_CONFIRM'::text        as confirm_wipe,       -- change to: WIPE   (confirms deleting everything in "public")
-  false                               as delete_auth_users,  -- true = ALSO delete every existing login in this project
-  'https://ovjwgfvjzsdvwedfnmny.supabase.co'::text as project_url;
+  ''::text as admin_email,                                         -- optional: restrict the admin to this email
+  'https://ovjwgfvjzsdvwedfnmny.supabase.co'::text as project_url; -- your project address (used by the scheduler)
 
--- ---------- SECTION 0: safety checks + cleanup of old LOLA bits ----------
 do $$
-declare c record;
 begin
-  select * into c from _lola_cfg;
-  if c.confirm_wipe <> 'WIPE' then
-    raise exception 'STOPPED (nothing was changed): this script deletes everything in the public schema. To continue, set confirm_wipe to the word WIPE at the top of the script.';
+  if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name in ('campaigns', 'contacts', 'admin_profiles')) then
+    raise exception 'STOPPED (nothing was changed): LOLA is already installed in this project. This file is only for a brand-new project.';
   end if;
-  if position('@' in c.admin_email) = 0 or lower(c.admin_email) like 'put\_your\_%' then
-    raise exception 'STOPPED (nothing was changed): put your real admin email at the top of the script (admin_email).';
-  end if;
-  begin perform cron.unschedule('lola-scheduler'); exception when others then null; end;   -- ok if pg_cron is not installed yet
-  if c.delete_auth_users then delete from auth.users; end if;
+  begin perform cron.unschedule('lola-scheduler'); exception when others then null; end;   -- harmless if pg_cron is not enabled yet
 end $$;
-drop trigger if exists lola_first_admin on auth.users;
-
--- ---------- SECTION 1: clean slate ----------
-drop schema if exists public cascade;
-create schema public;
-grant usage on schema public to anon, authenticated, service_role;
-grant all   on schema public to postgres, service_role;
-alter default privileges in schema public grant all on tables    to postgres, service_role;
-alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
-alter default privileges in schema public grant all on sequences to postgres, service_role;
-alter default privileges in schema public grant usage, select on sequences to authenticated;
-alter default privileges in schema public grant all on functions to postgres, service_role;
 
 -- #####################################################################
 -- SECTION 2: core tables, security (RLS), helpers  [was 001]
@@ -636,18 +621,22 @@ create unique index one_admin on admin_profiles ((true));   -- the database itse
 
 create or replace function lola_first_admin() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare want text := (select value from system_secrets where key = 'admin_email');
 begin
-  if lower(new.email) = (select value from system_secrets where key = 'admin_email') then
+  -- Only when there is no admin yet; if an email was set above it must match.
+  if not exists (select 1 from admin_profiles) and (want = '' or lower(new.email) = want) then
     insert into admin_profiles (id, display_name) values (new.id, split_part(new.email, '@', 1)) on conflict do nothing;
   end if;
   return new;
 end $$;
 create trigger lola_first_admin after insert on auth.users for each row execute function lola_first_admin();
 
--- If you already created the login before running this script, link it now.
+-- If you already created the login before running this file, link it now.
 insert into admin_profiles (id, display_name)
   select id, split_part(email, '@', 1) from auth.users
-  where lower(email) = (select value from system_secrets where key = 'admin_email')
+  where (select value from system_secrets where key = 'admin_email') = '' and (select count(*) from auth.users) = 1
+     or lower(email) = (select value from system_secrets where key = 'admin_email') and (select value from system_secrets where key = 'admin_email') <> ''
+  order by created_at limit 1
   on conflict do nothing;
 
 -- Default provider row (you fill in the Sender ID in the app's Settings page).
@@ -702,8 +691,13 @@ grant  execute on function
   dashboard_stats(timestamptz, timestamptz), analytics_extra(timestamptz, timestamptz),
   contact_facets(), bulk_tags(uuid[], text[], text[]), bulk_set_consent(uuid[], consent_status, text)
   to authenticated;
-revoke all on all tables    in schema public from anon;
+-- Tables: signed-in users get ordinary read/write only (RLS then limits them to the admin). No TRUNCATE, no schema changes.
+revoke all on all tables    in schema public from anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to postgres, service_role;
 revoke all on all sequences in schema public from anon;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on all sequences in schema public to postgres, service_role;
 revoke all on system_secrets from authenticated;
 
 -- =====================================================================
@@ -716,4 +710,4 @@ select 'LOLA installed' as status,
   (select count(*) from admin_profiles) as admin_linked,
   case when exists (select 1 from admin_profiles)
        then 'Admin linked. Next: deploy the lola-api function.'
-       else 'Next: Authentication > Users > Add user using EXACTLY your admin email (it links itself), then deploy the lola-api function.' end as next_step;
+       else 'Next: Authentication > Users > Add user (your email + password). That first user becomes the admin automatically. Then deploy the lola-api function.' end as next_step;

@@ -6,7 +6,7 @@ Where every value goes
 ----------------------
 SUPABASE URL ............ already in index.html (top of the script)         PUBLIC, safe
 SUPABASE PUBLISHABLE KEY  already in index.html (top of the script)         PUBLIC, safe
-ARKESEL API KEY ......... Supabase > Edge Functions > Secrets              SECRET: only there
+ARKESEL API KEY ......... LOLA > Settings > Connect Arkesel box           SECRET: only there
 ADMIN EMAIL ............. Supabase > Authentication > Users + setup step 2
 ADMIN PASSWORD .......... Supabase > Authentication > Users only           SECRET
 WEBHOOK TOKEN / CRON ..... generated inside your database, nothing to do

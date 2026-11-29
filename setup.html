@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#2d1a7a">
-<meta property="og:type" content="website"><meta property="og:site_name" content="LOLA"><meta property="og:title" content="LOLA Setup and Documentation"><meta property="og:description" content="Step-by-step setup guide for the LOLA private SMS campaign manager.">
-<meta property="og:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://YOUR-VERCEL-ADDRESS/og-image.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://lola-dun.vercel.app/setup.html"><meta property="og:site_name" content="LOLA"><meta property="og:title" content="LOLA Setup and Documentation"><meta property="og:description" content="Step-by-step setup guide for the LOLA private SMS campaign manager.">
+<meta property="og:image" content="https://lola-dun.vercel.app/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://lola-dun.vercel.app/og-image.png">
 <link rel="icon" type="image/png" href="favicon-32.png">
 <title>LOLA Setup and Documentation</title>
 <style>
@@ -53,6 +53,32 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <div class="prog"><i id="pbar"></i></div><div class="pt" id="ptxt">0 of 9 steps done</div></div></header>
 
 <main class="wrap">
+<details open id="sq"><summary><span class="n">&#9733;</span>START HERE: connect Arkesel and send your first message<span class="st"></span></summary><div class="body">
+<p>Plain steps. Do them in order. (First make sure steps 1 to 6 below are done, especially the function in step 4.)</p>
+<h3>Part A. Connect Arkesel (5 taps)</h3>
+<ol><li>Open Arkesel. In the left menu tap <b>API</b>.</li>
+<li>Under <b>Main SMS API Info</b>, tap the blue button <b>Generate new key</b>.</li>
+<li>A long code appears in the box called <b>SMS API keys</b>. Tap the green <b>Copy</b> button next to it. <i>That one code is the only thing you copy.</i> Ignore the "Webhook Secret" / "Shared Secret" box, and ignore the long web addresses lower down: do nothing with them.</li>
+<li>Open LOLA, sign in, tap <b>More</b>, then <b>Settings</b>. At the top you will see a box <b>Connect Arkesel</b>. Paste the code into "Paste your Arkesel API key here" and tap <b>Save key</b>. It should say <b>Saved (ends ...xxxx)</b>.</li>
+<li>In the same Settings page, under <b>SMS provider</b>: Sender ID = <code>Ibrahim4SRC</code>. Price per SMS segment = <code>0.0287</code> (you paid GHS 20 for 696 messages, so 20 divided by 696). Balance shown in = <b>SMS credits</b>. Tap <b>Save</b>, then tap <b>Test connection</b>. It should show your SMS balance (around 706).</li></ol>
+<div class="note">If the key box says "Cannot check: is lola-api deployed?", the backend function from step 4 is not deployed yet. Do step 4, then come back. Never paste the Arkesel code anywhere else, and never send it to anyone.</div>
+<h3>Part B. Add your contacts (fast)</h3>
+<p>Open <b>Contacts</b>, tap <b>Add contacts</b>. Only <b>full name</b> and <b>phone number</b> are needed. Pick one of four ways:</p>
+<ul><li><b>One by one:</b> type full name, type number, tap <b>Add and next</b>. The boxes clear so you can add the next person straight away.</li>
+<li><b>Type or paste many:</b> write <i>Ama Mensah 0244123456, Kofi Boateng 0551234567, Esi Owusu 0201234567</i> (name then number, a comma between people, or one person per line). LOLA shows how many it found and adds them all together when you tap <b>Add</b>.</li>
+<li><b>From my phone:</b> tap <b>Choose contacts from my phone</b>. Your phone's contact list opens; tick the people you want and confirm. This works in Chrome on Android once the app is on Vercel. On an iPhone, export your contacts as a <b>.vcf file</b> and pick that file instead.</li>
+<li><b>Spreadsheet:</b> for an Excel or CSV list.</li></ul>
+<p>At the bottom there is one tick: <b>These people agreed to receive my messages</b>. LOLA only sends to people marked as agreed. Tick it if they agreed (LOLA remembers your choice). If you forgot, the Contacts page shows a yellow bar with <b>Mark them as agreed</b>.</p>
+<h3>Part C. Your first message</h3>
+<ol><li><b>Campaign name</b> is only a label for you, so you can find the campaign later. Nobody who gets the SMS ever sees it.</li>
+<li>What people see as the sender is your <b>Sender ID</b> (<code>Ibrahim4SRC</code>), which you set in Settings. The composer shows it in the Summary box.</li>
+<li>Write your message. To put a person's name in it: tap in the message where you want the name, then tap the button <b>+ First name</b>. A little code like <code>{{first_name}}</code> appears. You do not type it. When LOLA sends, it swaps the code for each person's real first name: <i>Hello {{first_name}}, thank you for your support.</i> goes to Ama as <i>Hello Ama, thank you for your support.</i> LOLA takes the first name from the full name you saved. If a name is missing it says "Student". The previews show exactly what each person will get.</li>
+<li>Choose recipients (a list, a segment, or individual contacts), then tap <b>Prepare &amp; review</b>, check the numbers, tick the confirmation and send. Send to yourself first.</li></ol>
+<h3>Part D. Sending at any time</h3>
+<p>LOLA lets you send or schedule at <b>any hour, any day</b>; it never blocks you. It only shows a yellow reminder outside 8:00 to 19:00 and on Sundays, because Ghana's NCA guidance (as Arkesel quotes it) says promotional SMS should go in those hours. That is advice: late-night messages still go through, but people may be annoyed. Once you tap send, <b>LOLA keeps sending even if you close the app</b>: the server continues every minute (this needs the scheduler from the SQL; see the notice at the end of step 2). Messages are held by the phone networks until a switched-off phone comes back on.</p>
+<h3>Part E. Check it worked</h3>
+<p>On the campaign page you will see <b>Submitted</b> first, then <b>Delivered</b> after a few minutes (Arkesel sends reports about every ten minutes).</p>
+</div></details>
 
 <details open id="s0"><summary><span class="n">0</span>Read me first: the big picture<span class="st"></span></summary><div class="body">
 <p>LOLA is a private SMS campaign system for one person (you). It has five parts that work together:</p>
@@ -71,14 +97,13 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <table><tr><th>Value</th><th>Goes in</th><th>Safe in GitHub?</th></tr>
 <tr><td>Supabase project URL</td><td>Top of <code>index.html</code> (this page reads it from there). Also inside <code>LOLA_SETUP.sql</code>.</td><td>Yes</td></tr>
 <tr><td>Publishable key</td><td>Top of <code>index.html</code> only (this page reads it from there)</td><td>Yes, public by design</td></tr>
-<tr><td>Arkesel API key</td><td><b>Supabase, Edge Functions, Secrets</b> as <code>ARKESEL_API_KEY</code>. Never in any file.</td><td><b>NEVER</b></td></tr>
-<tr><td>Admin email</td><td>Supabase Authentication user, and typed into step 2 here</td><td>It is only in the SQL you copy, never uploaded</td></tr>
-<tr><td>Admin password</td><td>Supabase Authentication user only</td><td>NEVER</td></tr>
+<tr><td>Arkesel API key</td><td><b>LOLA, Settings, "Connect Arkesel" box</b> (stored only on the server; cannot be read back). Never in a file.</td><td><b>NEVER</b></td></tr>
+<tr><td>Admin email + password</td><td>Supabase, Authentication, Users, Add user. You sign in to LOLA with the same two.</td><td>NEVER in a file</td></tr>
 <tr><td>Webhook token, scheduler secret</td><td>Generated inside your database automatically</td><td>Not in any file</td></tr>
-<tr><td>Share-link address</td><td>Two <code>og:image</code> lines in <code>index.html</code> (step 6)</td><td>Yes</td></tr></table>
+<tr><td>App address</td><td><code>https://lola-dun.vercel.app</code>: already in the share-link tags in <code>index.html</code></td><td>Yes</td></tr></table>
 <p>A notes file, <code>keys.private.example.txt</code>, is included. Copy it to <code>keys.private.txt</code> on your own device to keep your private values together. The included <code>.gitignore</code> stops that file ever reaching GitHub.</p>
 <div class="note">The publishable key is <b>designed to be public</b>. Your data is protected by database security rules, not by hiding this key. Never share a <b>secret</b> key, the <b>service_role</b> key, or your Arkesel key with anyone, including me.</div>
-<div class="warn"><b>Important:</b> Step 2 erases everything in this Supabase project's <code>public</code> area. If other websites you built (for example client sites) use this same project, <b>stop and create a new project instead</b>. A fresh project (Supabase, New project) is the safest choice, and the same steps work on it.</div>
+<div class="good"><b>This guide is for a brand-new Supabase project.</b> Nothing is deleted anywhere. If LOLA is already installed, the SQL stops by itself and changes nothing.</div>
 <div class="step-ck"><input type="checkbox" data-step="0" id="c0"><label for="c0" style="margin:0;color:inherit">I read this</label></div></div></details>
 
 <details id="s1"><summary><span class="n">1</span>Check your Supabase project is reachable<span class="st"></span></summary><div class="body">
@@ -87,26 +112,25 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <div class="step-ck"><input type="checkbox" data-step="1" id="c1"><label for="c1" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s2"><summary><span class="n">2</span>Install the database (one SQL file, run once)<span class="st"></span></summary><div class="body">
-<p>One file builds everything: 16 tables, security rules, the sending engine, analytics, private secrets, your admin link, two private file-storage buckets (cloud backups and import archive), and the every-minute scheduler. If any part fails, Supabase undoes the whole run, so nothing is half-installed.</p>
-<h3>2a. Tell the file who you are</h3>
-<label for="adm">Your admin email (you will sign in with this)</label><input type="email" id="adm" placeholder="you@example.com" autocomplete="email">
-<label class="ck"><input type="checkbox" id="wipe"> <span>I understand this <b>deletes everything</b> in this project's <code>public</code> area (all tables and data in it). It cannot be undone.</span></label>
-<label class="ck"><input type="checkbox" id="dau"> <span>Also delete every existing <b>login</b> in this project (leave unticked unless you want a total clean-out).</span></label>
-<h3>2b. Copy it</h3>
+<p>One file builds everything in your new project: 16 tables, security rules, the sending engine, analytics, private secrets, two private file-storage buckets (cloud backups and import archive), and the every-minute scheduler. <b>It deletes nothing.</b> If anything fails, Supabase undoes the whole run, so nothing is half-installed. If LOLA is already there, it stops and changes nothing.</p>
+<h3>2a. Copy it</h3>
 <div class="row"><button class="btn" id="bcopy">Copy SQL</button><button class="btn ghost" id="bdl">Download .sql</button><button class="btn ghost" id="bprev">Show SQL</button></div>
+<details style="box-shadow:none;margin:.4rem 0"><summary style="min-height:44px;font-weight:600">Optional: only allow one specific email to become admin</summary><div class="body"><label for="adm">Admin email (leave empty to let the first login you create be the admin)</label><input type="email" id="adm" placeholder="you@example.com" autocomplete="email"><p class="sub" style="color:var(--t2);font-size:.88rem">Normally leave this empty. The first user you add in Authentication becomes the one and only admin, and the database refuses any second admin.</p></div></details>
 <div id="sqlmsg"></div><textarea id="sqlbox" readonly hidden></textarea>
-<h3>2c. Run it</h3>
-<ol><li><a href="#" data-sb="sql/new" target="_blank" rel="noopener">Open the Supabase SQL Editor</a>.</li><li>Paste everything you copied. It is long: that is normal.</li><li>Press <b>Run</b> and wait about 10 to 30 seconds.</li><li>You should see one result row: <code>LOLA installed</code> with <b>tables 16</b> and a <b>next_step</b> message.</li></ol>
-<div class="note">If you see a <b>notice</b> that the scheduler was not installed, go to Database, Extensions, switch on <b>pg_cron</b> and <b>pg_net</b>, then run the file again. Everything except scheduled sending works without it.</div>
+<h3>2b. Run it</h3>
+<ol><li><a href="#" data-sb="sql/new" target="_blank" rel="noopener">Open the Supabase SQL Editor</a>.</li><li>Paste everything you copied. It is long: that is normal.</li><li>Press <b>Run</b> and wait about 10 to 30 seconds.</li><li>You should see one result row: <code>LOLA installed</code> with <b>tables 16</b>, <b>storage_buckets 2</b> and a <b>next_step</b> message.</li></ol>
+<div class="note">If you see a <b>notice</b> that the scheduler was not installed, go to Database, Extensions, switch on <b>pg_cron</b> and <b>pg_net</b>, then ask me for the small scheduler-only snippet (or open the SQL file and run only SECTION 7). Everything except scheduled sending works without it.</div>
 <div class="row"><button class="btn" id="b2">Check the database</button></div><ul class="res" id="r2"></ul>
 <div class="step-ck"><input type="checkbox" data-step="2" id="c2"><label for="c2" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s3"><summary><span class="n">3</span>Create your admin login and lock sign-ups<span class="st"></span></summary><div class="body">
-<ol><li><a href="#" data-sb="auth/providers" target="_blank" rel="noopener">Open Authentication, Sign In / Providers</a>. Under <b>Email</b>, make sure email sign-in is on, then <b>turn OFF "Allow new users to sign up"</b>. Save. This makes LOLA private: nobody can register.</li>
+<p>You create your login the normal Supabase way. The same email and password are what you use to sign in to LOLA.</p>
+<ol><li><a href="#" data-sb="auth/providers" target="_blank" rel="noopener">Open Authentication, Sign In / Providers</a>. Make sure <b>Email</b> sign-in is on, and <b>turn OFF "Allow new users to sign up"</b>. Save. This makes LOLA private: nobody can register.</li>
 <li><a href="#" data-sb="auth/users" target="_blank" rel="noopener">Open Authentication, Users</a>. Press <b>Add user, Create new user</b>.</li>
-<li>Email: <b>exactly the admin email from step 2</b>. Password: strong, 10 or more characters, not used anywhere else. Tick <b>Auto Confirm User</b> if offered.</li>
-<li>That is it. The database links this email as the one and only admin automatically. Any other email can never become admin.</li></ol>
-<div class="note">If you want to receive password-reset emails reliably, Supabase's built-in email sender is limited. For personal use it is fine.</div>
+<li>Type <b>your email</b> and a <b>strong password</b> (10 or more characters, not used anywhere else). Tick <b>Auto Confirm User</b> if you see it. Create the user.</li>
+<li>That is it. The first user created becomes the one and only admin automatically. Later users can never become admin.</li>
+<li>Open <a href="https://lola-dun.vercel.app" target="_blank" rel="noopener">lola-dun.vercel.app</a> and sign in with that email and password.</li></ol>
+<div class="warn">Do this step right after step 2, and turn off sign-ups first, so nobody else can create the first login.</div>
 <div class="row"><button class="btn" id="b3">Check sign-ups are locked</button></div><ul class="res" id="r3"></ul>
 <div class="step-ck"><input type="checkbox" data-step="3" id="c3"><label for="c3" style="margin:0;color:inherit">Done</label></div></div></details>
 
@@ -116,34 +140,50 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <ol><li><a href="#" data-sb="functions" target="_blank" rel="noopener">Open Edge Functions</a>. Choose <b>Deploy a new function</b>, then <b>Via Editor</b>.</li>
 <li>Name it exactly <code>lola-api</code> (lowercase, with the dash).</li><li>Delete the sample code, paste the code you copied, and press <b>Deploy</b>.</li>
 <li>Open the function's <b>settings/details</b> and turn <b>"Verify JWT" OFF</b>, then save. (The code checks your admin login itself, and the delivery webhook and scheduler cannot carry a login.)</li>
-<li><a href="#" data-sb="functions/secrets" target="_blank" rel="noopener">Open Edge Function Secrets</a>. Add one secret named <code>ARKESEL_API_KEY</code> with your Arkesel API key as the value. This is the <b>only</b> secret you add. The webhook token and scheduler secret were generated by the SQL.</li>
-<li>Optional hardening: add <code>ALLOWED_ORIGIN</code> with your Vercel address (after step 5), such as <code>https://your-app.vercel.app</code>.</li></ol>
+<li><b>You do not add your Arkesel key here.</b> You paste it inside LOLA, Settings (see START HERE, Part A). It is then stored only on the server.</li>
+<li>Recommended: add a second secret named <code>ALLOWED_ORIGIN</code> with the value <code>https://lola-dun.vercel.app</code> so only your app can call the function from a browser.</li></ol>
 <div class="warn">Supabase renames menus now and then. If you cannot find an item, use the dashboard search or look for "Edge Functions" in Supabase's docs. The names above are what to look for.</div>
 <div class="row"><button class="btn" id="b4">Check the function</button></div><ul class="res" id="r4"></ul>
 <div class="step-ck"><input type="checkbox" data-step="4" id="c4"><label for="c4" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s5"><summary><span class="n">5</span>Put the app online (GitHub then Vercel)<span class="st"></span></summary><div class="body">
-<p>Your project address and publishable key are baked into <code>index.html</code> by whoever prepared your zip, so there is normally nothing to edit. For a new project, the two lines are at the top of the script in <code>index.html</code> (<code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
-<h3>GitHub (from your phone's browser)</h3>
-<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>On github.com create a <b>new repository</b>, name it <code>lola</code>, set it to <b>Private</b>.</li><li>Choose <b>Add file, Upload files</b> and select <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, all the <code>.png</code> files (including <code>og-image.png</code>), <code>.gitignore</code> and <code>GUIDE.md</code>. Then upload the <code>supabase</code> folder (it contains the SQL and function code and no secrets).</li><li>Press <b>Commit changes</b>.</li></ol>
-<h3>Vercel</h3>
-<ol><li>On vercel.com choose <b>Add New, Project</b>, import the <code>lola</code> repository.</li><li>Leave every setting as it is. Press <b>Deploy</b>.</li><li>When it finishes you get an address like <code>https://lola-xxxx.vercel.app</code>. Open it: you should see the login screen with your logo.</li></ol>
-<div class="note">Tip: once everything works you can delete <code>setup.html</code> from GitHub if you want. It holds no secrets, so keeping it is also safe.</div>
-<div class="step-ck"><input type="checkbox" data-step="5" id="c5"><label for="c5" style="margin:0;color:inherit">Done: my Vercel address opens the login page</label></div></div></details>
+<p>Your app address is <b>https://lola-dun.vercel.app</b>. Your project address and publishable key are already inside <code>index.html</code> (top of the script: <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
+<h3>Updating the app</h3>
+<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>In your private GitHub repository choose <b>Add file, Upload files</b> and upload <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, <code>.gitignore</code>, <code>GUIDE.md</code> and all the <code>.png</code> files (including <code>og-image.png</code>). Then upload the <code>supabase</code> folder (SQL and function code, no secrets). Choose the same names so files are replaced.</li><li>Press <b>Commit changes</b>. Vercel redeploys by itself in about a minute.</li></ol>
+<div class="note">If you installed LOLA on your phone earlier, close and reopen it once to load the new version. You can delete <code>setup.html</code> from GitHub when everything works; it holds no secrets, so keeping it is also safe.</div>
+<div class="step-ck"><input type="checkbox" data-step="5" id="c5"><label for="c5" style="margin:0;color:inherit">Done: lola-dun.vercel.app shows the new sign-in page</label></div></div></details>
 
 <details id="s6"><summary><span class="n">6</span>Tell Supabase your app address<span class="st"></span></summary><div class="body">
-<ol><li><a href="#" data-sb="auth/url-configuration" target="_blank" rel="noopener">Open Authentication, URL Configuration</a>.</li><li>Set <b>Site URL</b> to your Vercel address.</li><li>Under <b>Redirect URLs</b> add the same address (and <code>https://lola-xxxx.vercel.app/**</code>). Save.</li></ol>
+<ol><li><a href="#" data-sb="auth/url-configuration" target="_blank" rel="noopener">Open Authentication, URL Configuration</a>.</li><li><b>Site URL:</b> <code>https://lola-dun.vercel.app</code></li><li><b>Redirect URLs:</b> add <code>https://lola-dun.vercel.app</code> and <code>https://lola-dun.vercel.app/**</code>. Save.</li></ol>
 <p>Without this, "Forgot password" emails link to the wrong place.</p>
-<h3>Make shared links show your logo</h3>
-<p>LOLA already has Open Graph tags and a ready-made <code>og-image.png</code>. Social apps need the <b>full web address</b> of that image, so one edit is needed once you know your Vercel address: in <code>index.html</code> replace <code>https://YOUR-VERCEL-ADDRESS</code> with your real address (it appears twice: <code>og:image</code> and <code>twitter:image</code>). Example: <code>https://lola-xxxx.vercel.app/og-image.png</code>. Or send me the address and I will do it. WhatsApp remembers old previews, so test with a new link or use Facebook's Sharing Debugger to refresh it.</p>
+<h3>Shared links show your logo</h3>
+<p>LOLA has Open Graph tags and a ready-made <code>og-image.png</code>, already pointed at <code>https://lola-dun.vercel.app/og-image.png</code>. WhatsApp and others remember old previews, so test with a fresh message or refresh it with Facebook's Sharing Debugger.</p>
 <div class="step-ck"><input type="checkbox" data-step="6" id="c6"><label for="c6" style="margin:0;color:inherit">Done</label></div></div></details>
 
-<details id="s7"><summary><span class="n">7</span>Arkesel: key, Sender ID, price<span class="st"></span></summary><div class="body">
-<ol><li>Log in to Arkesel, top up credit, and copy your <b>API key</b> (it belongs only in the Supabase secret from step 4).</li>
-<li><b>Register your Sender ID</b> with Arkesel (up to 11 characters, for example your campaign name). Wait for their approval. LOLA cannot see approval status and will never claim it.</li>
-<li>Find your price per SMS segment on Arkesel's pricing page. You will enter it in LOLA for cost estimates.</li>
-<li>Check whether Arkesel shows your balance in <b>credits</b> or <b>cedis</b>. You tell LOLA which.</li></ol>
-<div class="warn"><b>Two details I could not verify</b> from Arkesel's public pages: the exact balance address and status-lookup address. They are two clearly marked lines near the top of the function code (<code>ARK_BALANCE_PATH</code> and <code>ARK_STATUS_PATH</code>). Compare with developers.arkesel.com. If they differ, balance shows "unavailable" and delivery status stays "Submitted" until fixed. Sending itself uses the confirmed address.</div>
+<details id="s7"><summary><span class="n">7</span>Arkesel: account, key, Sender ID, price<span class="st"></span></summary><div class="body">
+<h3>7a. Account and credit</h3>
+<p>Sign up or log in at <a href="https://account.arkesel.com/signup" target="_blank" rel="noopener">account.arkesel.com</a> and top up. Arkesel sells SMS as <b>credits</b>: one credit is one SMS (one segment). So in LOLA set "balance shown in" to <b>SMS credits</b>.</p>
+<h3>7b. API key</h3>
+<p>See <b>START HERE, Part A</b> at the top of this page: generate the key in Arkesel (API, then Generate new key, then Copy) and paste it into LOLA, Settings, "Connect Arkesel". Arkesel says this main key cannot be limited in how many SMS it sends, and it can read your balance. Leave "Webhook Secret" as <i>Not configured</i>.</p>
+<div class="note">Your Arkesel header shows two numbers: <b>Balance (GHS)</b> and <b>SMS Balance</b> (credits). LOLA uses the <b>SMS Balance</b>. After Test connection in LOLA, the number should equal your SMS Balance. If it shows the cedi amount instead, tell me.</div>
+<h3>7c. Sender ID (the name people see)</h3>
+<p>You choose this name, then register it in your Arkesel dashboard (the sender ID section: request a new sender ID, enter the name, confirm business details). The mobile networks approve it; Arkesel says timing varies, and they notify you when it is approved. Rules, from Arkesel's own guide:</p>
+<ul><li>Up to <b>11 characters</b>, letters and numbers only, no spaces.</li><li>At least <b>one letter</b> (all digits behaves like a phone number).</li><li>You cannot use a name that belongs to another company, a bank, or a government body that is not you. A name that makes you look like an official body (for example an official student council account) may be refused. Your own name or campaign name is the safest, such as your first name plus the year.</li><li>It is <b>one-way</b>: people cannot reply. So give them another way to respond or to opt out, such as a WhatsApp number. LOLA's composer has an opt-out line for this.</li></ul>
+<p>Type the name into LOLA, Settings. LOLA checks the format but can never confirm approval; only Arkesel can. While you wait, you can ask Arkesel support whether a temporary sender name is available for testing: support@arkesel.com or +233 54 491 9953. Arkesel's own guide says a 403 error on sending usually means the sender ID is not registered or approved yet.</p>
+<h3>7d. Price per segment</h3>
+<p>Open <a href="https://arkesel.com/pricing/" target="_blank" rel="noopener">arkesel.com/pricing</a>, choose <b>Ghana, Bulk SMS</b>, and find the row for the amount you will buy. Use its <b>Cost Per SMS</b>. When I read the page, Ghana prices ranged from about <b>GHS 0.022 to 0.031 per SMS</b>, cheaper for bigger packages and for credits that expire in 3 months. Example from that page: GHS 100 with no expiry gives 3,448 credits at 0.029 each. Prices can change, so type what the page shows today. LOLA only uses this number for cost estimates.</p>
+<h3>7e. Delivery reports: tell Arkesel where to send them</h3>
+<p>Arkesel sends delivery reports to a web address, and the data arrives in the address's query string (your dashboard's Webhook Secret box confirms this). LOLA attaches its address to every message it sends. If your dashboard also has a callback or webhook address field, paste it there as a backup. Their guide says reports arrive in <b>batches roughly every ten minutes</b>, so "Submitted" for several minutes is normal.</p>
+<ol><li>Open LOLA, Settings, press <b>Show delivery-report address</b>. It shows (and copies) your private address. LOLA also attaches it to every message it sends.</li><li>Paste the same address into Arkesel's callback/webhook setting as a backup.</li><li>You can also press <b>Check delivery</b> in LOLA, which asks Arkesel for statuses directly.</li></ol>
+<p><b>What is and is not confirmed:</b> the balance address LOLA uses (<code>/api/v2/clients/balance-details</code>) appears in independent open-source code, so it is likely right. The direct status-lookup address could not be read from Arkesel's public pages, so rely on the delivery-report address above, and confirm with the first test. If Test connection shows your balance, the balance address is right. If a test SMS reaches your phone but the campaign never leaves "Submitted" after about 15 minutes, send me the "check delivery status" page from <a href="https://developers.arkesel.com" target="_blank" rel="noopener">developers.arkesel.com</a> (open it in your browser, SMS API section, copy the request address and the sample response, or send a screenshot).</p>
+<h3>7f. How Arkesel statuses appear in LOLA</h3>
+<table><tr><th>Arkesel status</th><th>LOLA shows</th><th>What to do</th></tr>
+<tr><td>DELIVERED</td><td>Delivered</td><td>Nothing</td></tr><tr><td>SUBMITTED, QUEUED</td><td>Pending</td><td>Wait, then press Check delivery. Do not resend early.</td></tr>
+<tr><td>NOT_DELIVERED, EXPIRED</td><td>Failed</td><td>Check the number. Resend later only if still useful.</td></tr>
+<tr><td>PROHIBITED</td><td>Failed (with a note)</td><td>Do not resend. Ask Arkesel support (check sender ID and wording).</td></tr>
+<tr><td>Anything else</td><td>Stays as it was; logged</td><td>Ask Arkesel support</td></tr></table>
+<h3>7g. Rules for campaign messages in Ghana</h3>
+<p>Arkesel's guide, quoting the National Communications Authority: send promotional SMS between <b>8:00 and 19:00</b>, avoid <b>Sundays</b>, show clearly who is sending, and do not over-message. LOLA warns you when you send or schedule outside those hours. Keep consent records for everyone you message. This is general information, not legal advice.</p>
 <div class="step-ck"><input type="checkbox" data-step="7" id="c7"><label for="c7" style="margin:0;color:inherit">Done</label></div></div></details>
 
 <details id="s8"><summary><span class="n">8</span>Full connection test (sign in and check everything)<span class="st"></span></summary><div class="body">
@@ -203,7 +243,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <h3>Placeholders and fallbacks</h3><p>Use <code>{{first_name}}</code>, <code>{{last_name}}</code>, <code>{{full_name}}</code>, <code>{{phone_number}}</code>, <code>{{class}}</code>, <code>{{level}}</code>, <code>{{department}}</code>, <code>{{programme}}</code> and your custom fields. Add a fallback with a bar: <code>{{department|your department}}</code>. Without a fallback, a missing first or full name becomes "Student". Any other missing value blocks sending until you fix it, so no message ever goes out with <code>{{...}}</code> showing.</p>
 <h3>SMS segments and encoding</h3><table><tr><th>Type</th><th>One SMS</th><th>Each part when split</th></tr><tr><td>Standard (GSM-7)</td><td>160 characters</td><td>153</td></tr><tr><td>Unicode (curly quotes, emoji, some accents)</td><td>70</td><td>67</td></tr></table>
 <p>Characters such as <code>^ { } [ ] ~ | \ €</code> count double. One curly apostrophe (’) switches the whole message to Unicode, which can more than double the cost. The composer warns you and has a one-tap fix. Each recipient's message is measured separately because names change the length.</p>
-<h3>Consent and opt-outs</h3><p>Only contacts marked <b>Consented</b> and not opted out are ever messaged. The server re-checks this for every message at the moment of sending, even if you changed something after preparing. To honour a "stop" reply, paste the number under Settings, Record opt-outs.</p>
+<h3>Consent and opt-outs</h3><p>Only contacts marked <b>Consented</b> and not opted out are ever messaged. The server re-checks this for every message at the moment of sending, even if you changed something after preparing. A sender name is one-way, so people cannot reply STOP: tick <b>Add an opt-out line</b> in the composer and tell them where to opt out (for example a WhatsApp number). When someone asks, paste their number under Settings, Record opt-outs.</p>
 <h3>Immediate, batch and scheduled sending</h3><p><b>Immediate</b> sends everything in one run. <b>Batch</b> sends a chosen number (1 to 400) then waits a pause you set. <b>Scheduled</b> campaigns are sent by the server at a Ghana-time moment you pick, even with the app closed. Immediate and batch runs are driven by your open app: if you close it, the campaign pauses and you press Resume.</p>
 <h3>Never double-sent</h3><p>Every message has its own ID and is claimed once. A campaign can only be started once. If Arkesel does not answer (timeout), the message becomes <b>Unconfirmed</b> and is <b>not</b> resent automatically. You check, then mark it failed or re-queue it yourself.</p>
 <h3>Submitted is not Delivered</h3><p>"Submitted" means Arkesel accepted it. Only "Delivered" is confirmation from the network. Reports arrive by callback or when you press Check delivery.</p>
@@ -216,17 +256,20 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <details><summary><span class="n">E</span>Troubleshooting<span class="st"></span></summary><div class="body">
 <label for="tsf">Search problems</label><input type="text" id="tsf" placeholder="type a word, like login, balance, schedule">
 <table id="tst"><tr><th>Problem</th><th>Cause and fix</th></tr>
-<tr><td>SQL says STOPPED: nothing was changed</td><td>You did not confirm the wipe or did not enter your email. Use the generator in step 2 so these are filled for you.</td></tr>
+<tr><td>SQL says "LOLA is already installed"</td><td>This file is only for a brand-new project. Nothing was changed. Your project already has LOLA; carry on with step 3.</td></tr>
 <tr><td>SQL error and rolled back</td><td>Copy the exact error and send it to me. Your project is unchanged because the run is all-or-nothing.</td></tr>
 <tr><td>Notice: scheduler NOT installed</td><td>Database, Extensions: enable <b>pg_cron</b> and <b>pg_net</b>, run the SQL again.</td></tr>
-<tr><td>"This account is not authorised"</td><td>The login email does not exactly match the admin email from step 2. Create a user with that exact email (or run the SQL again with the email you used).</td></tr>
+<tr><td>"This account is not authorised"</td><td>This login is not the admin. The first user created becomes admin. If you created a different user first, run this in the SQL Editor (put your email in): <code>insert into admin_profiles (id, display_name) select id, 'Admin' from auth.users where email = 'you@example.com';</code> It works only while no admin exists; otherwise delete the extra user(s) in Authentication, Users.</td></tr>
 <tr><td>Wrong email or password</td><td>Reset in Supabase, Authentication, Users, or use Forgot password once step 6 is done.</td></tr>
 <tr><td>Reset email goes nowhere or wrong page</td><td>Step 6: Site URL and Redirect URLs.</td></tr>
 <tr><td>Dashboard shows an error about a function</td><td>The SQL did not finish. Re-run step 2 and check "Check the database".</td></tr>
 <tr><td>"Could not reach the LOLA server function"</td><td>Function missing, not named exactly <code>lola-api</code>, or Verify JWT still on. Run "Check the function".</td></tr>
-<tr><td>"ARKESEL_API_KEY is not set"</td><td>Add the secret (step 4), then deploy the function again.</td></tr>
+<tr><td>"No Arkesel API key saved yet"</td><td>Open LOLA, Settings, paste your Arkesel key into the "Connect Arkesel" box and tap Save key.</td></tr>
 <tr><td>Balance unavailable</td><td>Wrong Arkesel key, or the balance address differs from Arkesel's docs (see the warning in step 7).</td></tr>
-<tr><td>Messages stay "Submitted"</td><td>Press Refresh from provider. If still unknown, the status address may differ (step 7). Delivery callbacks also need the function deployed.</td></tr>
+<tr><td>Balance shows a small cedi amount (like 0.2) instead of your SMS credits</td><td>Send me a screenshot of the Arkesel header and LOLA Settings. LOLA is meant to read the SMS Balance only.</td></tr>
+<tr><td>Messages stay "Submitted"</td><td>Arkesel sends reports in batches about every ten minutes, so wait. Also make sure you pasted the delivery-report address into Arkesel (step 7e). Press Check delivery. If it never changes after your phone received the SMS, the status address may differ (step 7e). Delivery callbacks also need the function deployed.</td></tr>
+<tr><td>Status "Failed: PROHIBITED"</td><td>Arkesel blocked it. Do not resend. Ask Arkesel support about your sender ID, route and wording.</td></tr>
+<tr><td>Warning about sending hours</td><td>LOLA reminds you of the 8:00 to 19:00, no-Sunday guidance. You can still proceed.</td></tr>
 <tr><td>Messages show "Unconfirmed"</td><td>Arkesel did not answer. They were not resent. Check delivery, check Arkesel's dashboard, then mark failed or re-queue.</td></tr>
 <tr><td>Scheduled message did not send</td><td>Scheduler not installed, balance too low, or Sender ID not set. A notification explains which.</td></tr>
 <tr><td>Import shows no valid rows</td><td>Phone column not mapped, or numbers are not Ghana mobiles (02x or 05x). Try CSV instead of Excel.</td></tr>
@@ -234,15 +277,9 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <tr><td>App looks old after an update</td><td>Close and reopen it once.</td></tr></table></div></details>
 
 <details><summary><span class="n">F</span>What I still need from you<span class="st"></span></summary><div class="body">
-<p>Nothing blocks the build. These are the things only you can provide to finish and verify everything:</p>
-<ol><li><b>Your admin email</b> (for step 2). The setup page fills it into the SQL for you.</li>
-<li><b>Confirmation that this Supabase project can be wiped</b>, or a new project's address and publishable key if other sites use this one.</li>
-<li><b>Your Vercel address</b> once deployed. I put it into the share-link (Open Graph) tags and the redirect settings.</li>
-<li><b>Your Arkesel API key</b>: into the Supabase secret only. Do not send it to me.</li>
-<li><b>Your approved Sender ID</b> and whether Arkesel has confirmed it.</li>
-<li><b>Your price per segment</b> and whether your balance is in credits or cedis.</li>
-<li><b>Arkesel's balance and delivery-status API pages</b> (text from developers.arkesel.com) so I can confirm the two unverified addresses.</li>
-<li><b>Any error message or screenshot</b> from steps 1 to 9. The live checks show exactly where it stops.</li></ol></div></details>
+<p>Nothing blocks the build. To finish and verify, only you can provide:</p>
+<ol><li><b>Your Sender ID name</b> (once you have chosen and registered it).</li><li><b>Your price per SMS</b> from Arkesel's pricing page (step 7d).</li><li><b>Arkesel's check-delivery-status page</b> (step 7e), or just tell me the result of the test: does the campaign move from Submitted to Delivered?</li><li><b>Any error message or screenshot</b> from steps 1 to 9. The live checks show exactly where it stops.</li></ol>
+<p>Please never send me your Arkesel key or your passwords.</p></div></details>
 
 <footer>LOLA setup guide. No secrets are stored on this page.</footer>
 </main>
@@ -301,15 +338,14 @@ $('#b1').onclick = async () => {
 /* ---- step 2: SQL generator ---- */
 let sqlText = null;
 async function makeSql(msg) {
-  const email = $('#adm').value.trim().toLowerCase();
-  if (!/^[^@\s'";]+@[^@\s'";]+\.[^@\s'";]+$/.test(email)) { msg.innerHTML = '<div class="bad">Enter your admin email first.</div>'; return null; }
-  if (!$('#wipe').checked) { msg.innerHTML = '<div class="bad">Tick the box confirming you understand the wipe. If other sites use this project, create a new Supabase project first.</div>'; return null; }
   if (!sqlText) { sqlText = await getText('supabase/LOLA_SETUP.sql', msg); if (!sqlText) return null; }
-  let s = sqlText;
-  s = s.replace(/'https:\/\/[a-z0-9]+\.supabase\.co'::text(\s+)as project_url/, `'${URL_}'::text$1as project_url`);
-  s = s.replace("'PUT_YOUR_ADMIN_EMAIL_HERE'::text", `'${email}'::text`).replace("'TYPE_WIPE_TO_CONFIRM'::text", "'WIPE'::text");
-  if ($('#dau').checked) s = s.replace(/false(\s+)as delete_auth_users/, 'true$1as delete_auth_users');
-  if (!s.includes(`'${email}'::text`) || !s.includes("'WIPE'::text")) { msg.innerHTML = '<div class="bad">The SQL file looks different from expected. Re-download it from the zip.</div>'; return null; }
+  let s = sqlText.replace(/'https:\/\/[a-z0-9]+\.supabase\.co'::text(\s+)as project_url/, `'${URL_}'::text$1as project_url`);
+  const email = $('#adm').value.trim().toLowerCase();
+  if (email) {
+    if (!/^[^@\s'";]+@[^@\s'";]+\.[^@\s'";]+$/.test(email)) { msg.innerHTML = '<div class="bad">That email does not look right. Leave it empty if unsure.</div>'; return null; }
+    s = s.replace(/''::text(\s+)as admin_email/, `'${email}'::text$1as admin_email`);
+  }
+  if (!s.includes('as project_url') || !s.includes('as admin_email')) { msg.innerHTML = '<div class="bad">The SQL file looks different from expected. Re-download it from the zip.</div>'; return null; }
   return s;
 }
 $('#bcopy').onclick = async () => { const m = $('#sqlmsg'), s = await makeSql(m); if (s) copy(s, m, `Copied (${s.split('\n').length} lines). Now paste it into the Supabase SQL Editor and press Run.`); };
@@ -366,7 +402,7 @@ $('#b8').onclick = async () => {
   out.push(c.status === 200 ? { s: 'ok', t: 'Database access works for the admin' } : { s: 'bad', t: 'Admin cannot read the database', d: (c.json?.message || '') });
   const f = await call('/functions/v1/lola-api', { method: 'POST', headers: tok, body: JSON.stringify({ action: 'balance' }) });
   if (f.status === 200 && f.json) out.push(f.json.available ? { s: 'ok', t: 'Arkesel connected. Balance: ' + f.json.balance + (f.json.unit === 'ghs' ? ' GHS' : ' credits') } : { s: 'warn', t: 'Arkesel answered but gave no balance', d: 'The balance address may differ from Arkesel docs (step 7).' });
-  else if (f.json?.error) out.push({ s: /ARKESEL_API_KEY/.test(f.json.error) ? 'warn' : 'bad', t: 'Backend says: ' + f.json.error, d: /ARKESEL_API_KEY/.test(f.json.error) ? 'Add the ARKESEL_API_KEY secret (step 4) and redeploy the function.' : /Provider|reach/i.test(f.json.error) ? 'Check your Arkesel key and the balance address (step 7).' : '' });
+  else if (f.json?.error) out.push({ s: /No Arkesel API key/.test(f.json.error) ? 'warn' : 'bad', t: 'Backend says: ' + f.json.error, d: /No Arkesel API key/.test(f.json.error) ? 'Open LOLA, Settings, paste your Arkesel key into the Connect Arkesel box and tap Save key.' : /Provider|reach/i.test(f.json.error) ? 'Check your Arkesel key and the balance address (step 7).' : '' });
   else out.push({ s: 'bad', t: 'Function did not respond properly (' + f.status + ')', d: 'Run the step 4 check.' });
   show(ul, out);
 };
