@@ -1872,8 +1872,8 @@ async function viewCampaigns(v) {
 let loopOn = false, poll = null; let mf = { status: '', q: '', page: 0 };
 async function counts(id) {
   const c = s => sb.from('messages').select('id', { count: 'exact', head: true }).eq('campaign_id', id).in('status', s).then(r => r.count || 0);
-  const [queued, uncertain, skipped, pending] = await Promise.all([c(['queued', 'submitting']), c(['uncertain']), c(['skipped']), c(['submitted', 'pending', 'unknown'])]);
-  return { queued, uncertain, skipped, pending };
+  const [queued, uncertain, skipped, pending, failed] = await Promise.all([c(['queued', 'submitting']), c(['uncertain']), c(['skipped']), c(['submitted', 'pending', 'unknown']), c(['failed'])]);
+  return { queued, uncertain, skipped, pending, failed };
 }
 async function viewDetail(v, id) {
   clearInterval(poll); mf = { status: '', q: '', page: 0 };
@@ -1888,7 +1888,8 @@ async function viewDetail(v, id) {
     if (st === 'scheduled') btns.push(`<button class="btn ghost" id="aTime">Change time</button><button class="btn ghost" id="aBack">Edit content</button><button class="btn ghost" id="aCancel">Cancel schedule</button><button class="btn primary" id="aSend">Send now</button>`);
     if (st === 'sending') btns.push(`<button class="btn ghost" id="aPause">Pause</button><button class="btn primary" id="aResume">Continue sending</button>`);
     if (st === 'paused') btns.push(`<button class="btn primary" id="aResume">Resume</button><button class="btn ghost" id="aCancel">Cancel campaign</button>`);
-    if (c.failed_count > 0 && ['submitted', 'partially_delivered', 'delivered', 'failed', 'paused'].includes(st)) btns.push(`<button class="btn primary" id="aRetry">Retry failed (${fmt(c.failed_count)})</button>`);
+    if (n.failed > 0 && ['submitted', 'partially_delivered', 'delivered', 'failed', 'paused'].includes(st)) btns.push(`<button class="btn primary" id="aRetry">Retry failed (${fmt(n.failed)})</button>`);
+    if (n.queued > 0 && ['failed', 'submitted', 'partially_delivered'].includes(st)) btns.push(`<button class="btn primary" id="aRest">Send remaining (${fmt(n.queued)})</button>`);
     if (['submitted', 'partially_delivered', 'delivered', 'failed'].includes(st)) btns.push(`<button class="btn ghost" id="aRefresh">Check delivery</button>`);
     btns.push(`<button class="btn ghost" id="aExport">${ic('download')} Report</button><button class="btn ghost" id="aDup">Duplicate</button>`);
     if (['draft', 'cancelled'].includes(st) || (st === 'failed' && !c.submitted_count)) btns.push(`<button class="btn ghost" id="aDel">${ic('trash')} Delete</button>`);
@@ -1898,7 +1899,7 @@ async function viewDetail(v, id) {
       ${n.uncertain ? `<div class="warn" style="margin-bottom:1rem"><b>${n.uncertain} message(s) have no confirmation from the provider.</b> They were NOT resent automatically. Use "Check delivery" first (messages with a provider ID are looked up). For those with no ID, check your Arkesel dashboard, then choose: <span class="row" style="margin-top:.5rem"><button class="btn ghost sm" id="uFail">Mark as failed</button><button class="btn ghost sm" id="uQueue">Re-queue to send again</button></span></div>` : ''}
       <div class="cards">${card('Recipients', fmt(total))}${card('SMS segments', fmt(c.total_segments), c.estimated_cost != null ? 'Est. GHS ' + Number(c.estimated_cost).toFixed(2) : 'Cost estimate unavailable')}${card('Submitted', fmt(c.submitted_count), 'Accepted by provider')}${card('Delivered', fmt(c.delivered_count), 'Confirmed')}${card('Failed', fmt(c.failed_count))}${card('Waiting', fmt(n.queued + n.pending), `${fmt(n.queued)} queued · ${fmt(n.pending)} pending`)}</div>
       <div class="card" style="margin-bottom:.8rem"><div class="row" style="justify-content:space-between"><b>Progress ${pct}%</b><span class="sub">${c.send_mode === 'batch' ? `Batch ${c.current_batch} of ${c.total_batches || '—'} · ${c.batch_size} per batch · ${c.batch_pause_seconds}s pause` : 'Immediate sending'}</span></div><div class="bar" style="margin-top:.5rem"><i style="width:${pct}%"></i></div>
-        <p class="sub" style="margin:.6rem 0 0">${fmt(n.queued)} remaining${n.skipped ? ` · ${fmt(n.skipped)} skipped` : ''}${c.actual_cost != null ? ` · actual balance change ${Number(c.actual_cost)}` : ''}</p></div>
+        <p class="sub" style="margin:.6rem 0 0">${fmt(n.queued)} not sent yet · ${fmt(n.failed)} failed${n.uncertain ? ` · ${fmt(n.uncertain)} unconfirmed` : ''}${n.skipped ? ` · ${fmt(n.skipped)} skipped` : ''}${c.actual_cost != null ? ` · actual balance change ${Number(c.actual_cost)}` : ''}</p></div>
       <div class="row" style="margin-bottom:1rem">${btns.join('')}</div>
       <div class="card" style="margin-bottom:.8rem"><h2>Message template</h2><div class="prev">${esc(c.body)}</div></div>
       <div class="card list-card"><div style="padding:1rem 1rem .4rem"><h2>Messages</h2><div class="pills" style="margin-top:.6rem">${['', 'queued', 'submitted', 'pending', 'delivered', 'failed', 'uncertain', 'skipped'].map(s => `<button class="pill ${mf.status === s ? 'on' : ''}" data-ms="${s}">${s ? MSG_STATUS[s] : 'All'}</button>`).join('')}</div>
@@ -1918,6 +1919,11 @@ async function viewDetail(v, id) {
       if (!await confirmDialog('Retry failed messages?', 'LOLA will send the failed messages again. Messages Arkesel marked PROHIBITED are skipped. A message that was never accepted cannot arrive twice.', 'Retry')) return;
       try { const r = await api('retry_failed', { campaign_id: c.id }); toast(r.requeued ? `${r.requeued} message(s) queued again. Sending…` : (r.note || 'Nothing to retry.'), r.requeued ? 'ok' : ''); if (r.requeued && !r.done && r.status === 'sending') return runLoop(c.id, draw); }
       catch (e) { toast(e.message, 'err'); } draw();
+    });
+    on('#aRest', async () => {
+      if (!navigator.onLine) return toast('You are offline.', 'err');
+      if (!await confirmDialog('Send the remaining messages?', 'These messages were prepared but have not been sent yet.', 'Send')) return;
+      try { const r = await api('resume', { campaign_id: c.id }); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); toast('Done.', 'ok'); } catch (e) { toast(e.message, 'err'); } draw();
     });
     on('#aExport', () => exportReport(c));
     on('#aDup', () => duplicate(c));
@@ -2183,7 +2189,7 @@ async function viewSettings(v) {
     <div class="card stack"><h2>Record opt-outs</h2><p class="sub" style="margin:0">Paste phone numbers of people who asked to stop. They are excluded from every future campaign immediately.</p><textarea id="ooT" style="min-height:90px" placeholder="0244123456&#10;0551234567"></textarea><button class="btn ghost" id="ooGo">Opt these numbers out</button></div>
     <div class="card stack"><h2>Backup and export</h2><p class="sub" style="margin:0">Export regularly. Keep copies somewhere private.</p><div class="row"><button class="btn ghost sm" id="bkC">Contacts (CSV)</button><button class="btn ghost sm" id="bkAll">Everything (JSON)</button><button class="btn primary sm" id="bkCloud">Save to cloud</button></div><ul class="list" id="bkList"></ul></div>
     <div class="card stack"><h2>Install app</h2><p class="sub" style="margin:0">Android/Chrome: use the button. iPhone: Share, then "Add to Home Screen".</p><button class="btn ghost" id="inst">Install LOLA</button></div>
-    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
+    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><p class="sub" style="margin:0">App version <b>1.7</b> (retry and resend update). If you do not see 1.7 here, the old version is still loaded.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
   L.eyes(v);
   L.api('api_key_status').then(r => { $('#akStat').textContent = r.configured ? 'Saved (ends …' + r.last4 + ')' : 'Not saved yet'; }).catch(() => { $('#akStat').textContent = 'Cannot check: is lola-api deployed?'; });
   $('#akF').onsubmit = async e => { e.preventDefault(); const k = e.target.elements.k.value.trim(); if (k.length < 10) return toast('Paste the full key.', 'err'); try { const r = await L.api('set_api_key', { key: k }); e.target.reset(); $('#akStat').textContent = 'Saved (ends …' + r.last4 + ')'; toast('Key saved. Now press Test connection.', 'ok'); } catch (er) { toast(er.message, 'err'); } };

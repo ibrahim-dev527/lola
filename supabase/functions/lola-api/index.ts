@@ -390,8 +390,10 @@ Deno.serve(async (req) => {
       }
       case "resume": {
         const id = cid(body.campaign_id);
-        const { data } = await db.from("campaigns").update({ status: "sending", last_error: null, next_batch_at: null }).eq("id", id).eq("status", "paused").select("id");
-        if (!data?.length) throw new HttpError(409, "Campaign is not paused.");
+        const { count: waiting } = await db.from("messages").select("id", { count: "exact", head: true }).eq("campaign_id", id).eq("status", "queued");
+        if (!waiting) throw new HttpError(409, "Nothing is waiting to be sent.");
+        const { data } = await db.from("campaigns").update({ status: "sending", last_error: null, next_batch_at: null, claimed_at: new Date().toISOString() }).eq("id", id).in("status", ["paused", "submitted", "partially_delivered", "failed"]).select("id");
+        if (!data?.length) throw new HttpError(409, "This campaign cannot be resumed in its current state.");
         await audit("campaign_resumed", "campaign", id, null); return json(await processSlice(id));
       }
       case "cancel": {
