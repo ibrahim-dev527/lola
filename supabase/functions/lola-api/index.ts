@@ -402,6 +402,29 @@ Deno.serve(async (req) => {
         await db.rpc("refresh_campaign", { p_id: id });
         await audit("campaign_cancelled", "campaign", id, null); return json(await summary(id));
       }
+      case "retry_failed": {
+        const id = cid(body.campaign_id);
+        const { data: c } = await db.from("campaigns").select("status").eq("id", id).single();
+        if (!c) throw new HttpError(404, "Campaign not found");
+        if (!["submitted", "partially_delivered", "delivered", "failed", "paused", "sending"].includes(c.status)) throw new HttpError(409, "This campaign cannot be retried in its current state.");
+        const only = Array.isArray(body.message_ids) ? body.message_ids.filter((x: unknown) => UUID.test(String(x))).slice(0, 500) : null;
+        let q = db.from("messages").select("id,segments,failure_reason").eq("campaign_id", id).eq("status", "failed").lt("submit_attempts", 5);
+        if (only) q = q.in("id", only);
+        const { data: rows } = await q.limit(5000);
+        const all: any[] = rows ?? []; const ok = all.filter((m) => !/PROHIBIT/i.test(m.failure_reason ?? "")); const prohibited = all.length - ok.length;
+        if (!ok.length) return json({ requeued: 0, skippedProhibited: prohibited, note: prohibited ? "Arkesel blocked those as PROHIBITED. Ask Arkesel support before resending." : "Nothing to retry (each message is tried up to 5 times)." });
+        const s = await settings(); const segs = ok.reduce((a: number, m) => a + m.segments, 0);
+        try {
+          const b = await refreshBalance(); const need = s.balance_unit === "ghs" ? (s.price_per_segment ? segs * Number(s.price_per_segment) : null) : segs;
+          if (b.balance !== null && need !== null && b.balance < need) throw new HttpError(402, `Not enough balance to retry: need about ${need}, have ${b.balance}.`);
+        } catch (e) { if (e instanceof HttpError && e.status === 402) throw e; }
+        const idsq = ok.map((m) => m.id);
+        for (let i = 0; i < idsq.length; i += 200) await db.from("messages").update({ status: "queued", failure_reason: null, provider_message_id: null, submitted_at: null, delivered_at: null }).in("id", idsq.slice(i, i + 200)).eq("status", "failed");
+        await db.from("campaigns").update({ status: "sending", last_error: null, next_batch_at: null, claimed_at: new Date().toISOString() }).eq("id", id).in("status", ["submitted", "partially_delivered", "delivered", "failed", "paused", "sending"]);
+        await audit("campaign_retry_failed", "campaign", id, { count: idsq.length, skippedProhibited: prohibited });
+        const r = await processSlice(id);
+        return json({ requeued: idsq.length, skippedProhibited: prohibited, ...r });
+      }
       case "refresh": return json(await refreshDelivery(body.campaign_id ? cid(body.campaign_id) : undefined));
       case "resolve_uncertain": {
         const id = cid(body.campaign_id); const to = body.to === "queued" ? "queued" : "failed";

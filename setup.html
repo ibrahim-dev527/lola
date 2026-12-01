@@ -78,6 +78,14 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <p>LOLA lets you send or schedule at <b>any hour, any day</b>; it never blocks you. It only shows a yellow reminder outside 8:00 to 19:00 and on Sundays, because Ghana's NCA guidance (as Arkesel quotes it) says promotional SMS should go in those hours. That is advice: late-night messages still go through, but people may be annoyed. Once you tap send, <b>LOLA keeps sending even if you close the app</b>: the server continues every minute (this needs the scheduler from the SQL; see the notice at the end of step 2). Messages are held by the phone networks until a switched-off phone comes back on.</p>
 <h3>Part E. Check it worked</h3>
 <p>On the campaign page you will see <b>Submitted</b> first, then <b>Delivered</b> after a few minutes (Arkesel sends reports about every ten minutes).</p>
+<h3>Part F. If a message says Failed</h3>
+<p>Open the campaign. Tap the purple <b>Retry failed</b> button to send all the failed ones again, or tap <b>Retry this message</b> under a single message. LOLA tries each message up to 5 times. It skips messages Arkesel marked <b>PROHIBITED</b> (retrying those does not help; ask Arkesel support). Each failed message shows a short hint:</p>
+<table><tr><th>Hint you see</th><th>What to do</th></tr>
+<tr><td>Phone may be off or out of network</td><td>Wait, then tap Retry. This often works.</td></tr>
+<tr><td>Check your Sender ID is approved</td><td>Confirm Ibrahim4SRC shows approved in Arkesel, then Retry.</td></tr>
+<tr><td>Top up your Arkesel balance</td><td>Recharge, then Retry.</td></tr>
+<tr><td>Not a valid number / No name</td><td>Fix the contact, then add it to a new campaign.</td></tr></table>
+<p>A message that Arkesel never accepted cannot arrive twice, so retrying is safe. If LOLA cannot tell whether a message was accepted (a timeout), it shows <b>Unconfirmed</b> instead and never resends by itself: check first, then choose.</p>
 </div></details>
 
 <details open id="s0"><summary><span class="n">0</span>Read me first: the big picture<span class="st"></span></summary><div class="body">
@@ -268,6 +276,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <tr><td>Balance unavailable</td><td>Wrong Arkesel key, or the balance address differs from Arkesel's docs (see the warning in step 7).</td></tr>
 <tr><td>Balance shows a small cedi amount (like 0.2) instead of your SMS credits</td><td>Send me a screenshot of the Arkesel header and LOLA Settings. LOLA is meant to read the SMS Balance only.</td></tr>
 <tr><td>Messages stay "Submitted"</td><td>Arkesel sends reports in batches about every ten minutes, so wait. Also make sure you pasted the delivery-report address into Arkesel (step 7e). Press Check delivery. If it never changes after your phone received the SMS, the status address may differ (step 7e). Delivery callbacks also need the function deployed.</td></tr>
+<tr><td>A message says Failed and I want to try again</td><td>Open the campaign, tap <b>Retry failed</b> (all) or <b>Retry this message</b> (one). See START HERE, Part F.</td></tr>
 <tr><td>Status "Failed: PROHIBITED"</td><td>Arkesel blocked it. Do not resend. Ask Arkesel support about your sender ID, route and wording.</td></tr>
 <tr><td>Warning about sending hours</td><td>LOLA reminds you of the 8:00 to 19:00, no-Sunday guidance. You can still proceed.</td></tr>
 <tr><td>Messages show "Unconfirmed"</td><td>Arkesel did not answer. They were not resent. Check delivery, check Arkesel's dashboard, then mark failed or re-queue.</td></tr>

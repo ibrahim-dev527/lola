@@ -1823,6 +1823,7 @@ const when = d => d ? new Date(d).toLocaleString('en-GH', { timeZone: 'Africa/Ac
 const chip = s => `<span class="chip ${s}">${STATUS[s] || MSG_STATUS[s] || s}</span>`;
 const quiet = d => { const day = d.getUTCDay(), h = d.getUTCHours(); return day === 0 || h < 8 || h >= 19; };   // Ghana is UTC+0
 const QUIET = "Ghana's NCA guidance (as quoted by Arkesel) says promotional SMS should go out between 8:00 and 19:00 and not on Sundays.";
+const hintFor = r => { r = String(r || ''); const h = /PROHIBIT/i.test(r) ? 'Arkesel blocked this. Do not retry; ask Arkesel support.' : /sender|403|not registered|not approved/i.test(r) ? 'Check your Sender ID is approved in Arkesel.' : /balance|credit|insufficient/i.test(r) ? 'Top up your Arkesel balance, then retry.' : /NOT_DELIVERED|EXPIRED|undeliver/i.test(r) ? 'Phone may be off or out of network. Retrying later often works.' : /timeout|network|unreachable/i.test(r) ? 'Connection problem. Retry should work.' : ''; return h ? `<small>${h}</small>` : ''; };
 L.fmtTime = when; L.statusChip = chip; L.MSG_STATUS = MSG_STATUS;
 
 /* ---------- secure backend calls ---------- */
@@ -1887,6 +1888,7 @@ async function viewDetail(v, id) {
     if (st === 'scheduled') btns.push(`<button class="btn ghost" id="aTime">Change time</button><button class="btn ghost" id="aBack">Edit content</button><button class="btn ghost" id="aCancel">Cancel schedule</button><button class="btn primary" id="aSend">Send now</button>`);
     if (st === 'sending') btns.push(`<button class="btn ghost" id="aPause">Pause</button><button class="btn primary" id="aResume">Continue sending</button>`);
     if (st === 'paused') btns.push(`<button class="btn primary" id="aResume">Resume</button><button class="btn ghost" id="aCancel">Cancel campaign</button>`);
+    if (c.failed_count > 0 && ['submitted', 'partially_delivered', 'delivered', 'failed', 'paused'].includes(st)) btns.push(`<button class="btn primary" id="aRetry">Retry failed (${fmt(c.failed_count)})</button>`);
     if (['submitted', 'partially_delivered', 'delivered', 'failed'].includes(st)) btns.push(`<button class="btn ghost" id="aRefresh">Check delivery</button>`);
     btns.push(`<button class="btn ghost" id="aExport">${ic('download')} Report</button><button class="btn ghost" id="aDup">Duplicate</button>`);
     if (['draft', 'cancelled'].includes(st) || (st === 'failed' && !c.submitted_count)) btns.push(`<button class="btn ghost" id="aDel">${ic('trash')} Delete</button>`);
@@ -1911,6 +1913,12 @@ async function viewDetail(v, id) {
     on('#aPause', async () => { try { await api('pause', { campaign_id: c.id }); toast('Pausing after the current batch.'); } catch (e) { toast(e.message, 'err'); } draw(); });
     on('#aResume', async () => { if (!navigator.onLine) return toast('You are offline.', 'err'); try { if (c.status === 'paused') { toast('Resuming…'); const r = await api('resume', { campaign_id: c.id }); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); } else return runLoop(c.id, draw); } catch (e) { toast(e.message, 'err'); } draw(); });
     on('#aRefresh', async () => { try { toast('Checking with the provider…'); const r = await api('refresh', { campaign_id: c.id }); toast(`Checked ${r.checked} of ${r.total} messages.`, 'ok'); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aRetry', async () => {
+      if (!navigator.onLine) return toast('You are offline.', 'err');
+      if (!await confirmDialog('Retry failed messages?', 'LOLA will send the failed messages again. Messages Arkesel marked PROHIBITED are skipped. A message that was never accepted cannot arrive twice.', 'Retry')) return;
+      try { const r = await api('retry_failed', { campaign_id: c.id }); toast(r.requeued ? `${r.requeued} message(s) queued again. Sending…` : (r.note || 'Nothing to retry.'), r.requeued ? 'ok' : ''); if (r.requeued && !r.done && r.status === 'sending') return runLoop(c.id, draw); }
+      catch (e) { toast(e.message, 'err'); } draw();
+    });
     on('#aExport', () => exportReport(c));
     on('#aDup', () => duplicate(c));
     on('#aDel', async () => { if (!await confirmDialog('Delete campaign?', 'The draft and its prepared messages will be removed.', 'Delete')) return; const { error } = await sb.from('campaigns').delete().eq('id', c.id); if (error) return toast(error.message, 'err'); L.audit('campaign_deleted', 'campaign', c.id, { name: c.name }); location.hash = '#/campaigns'; });
@@ -1924,7 +1932,12 @@ async function viewDetail(v, id) {
     if (mf.status) q = q.eq('status', mf.status); if (mf.q.length >= 3) q = q.ilike('phone_e164', `%${mf.q.replace(/^0+/, '')}%`);
     const { data, count, error } = await q.order('created_at').order('id').range(mf.page * 25, mf.page * 25 + 24);
     const box = $('#mList'); if (!box) return; if (error) return box.innerHTML = errBox(error);
-    box.innerHTML = data.length ? data.map(m => `<div class="item"><div class="top"><span><b>${esc(m.recipient_name || 'No name')}</b> <small>${localPhone(m.phone_e164)}</small></span>${chip(m.status)}</div><small>${esc(m.rendered_body)}</small>${m.failure_reason ? `<small style="color:var(--bad)">${esc(m.failure_reason)}</small>` : ''}</div>`).join('') : '<div class="empty">No messages match.</div>';
+    box.innerHTML = data.length ? data.map(m => `<div class="item"><div class="top"><span><b>${esc(m.recipient_name || 'No name')}</b> <small>${localPhone(m.phone_e164)}</small></span>${chip(m.status)}</div><small>${esc(m.rendered_body)}</small>${m.failure_reason ? `<small style="color:var(--bad)">${esc(m.failure_reason)}</small>${hintFor(m.failure_reason)}` : ''}${m.status === 'failed' && !/PROHIBIT/i.test(m.failure_reason || '') ? `<button class="btn ghost sm" data-retry="${m.id}" style="justify-self:start">Retry this message</button>` : ''}</div>`).join('') : '<div class="empty">No messages match.</div>';
+    box.onclick = async e => {
+      const b = e.target.closest('[data-retry]'); if (!b) return; if (!navigator.onLine) return toast('You are offline.', 'err'); b.disabled = true;
+      try { const r = await api('retry_failed', { campaign_id: cid, message_ids: [b.dataset.retry] }); toast(r.requeued ? 'Queued again. Sending…' : (r.note || 'Nothing to retry.'), r.requeued ? 'ok' : ''); if (r.requeued && !r.done && r.status === 'sending') return runLoop(cid, () => viewDetail($('#view'), cid)); }
+      catch (er) { toast(er.message, 'err'); } loadMsgs(cid);
+    };
     const pages = Math.max(1, Math.ceil(count / 25)); $('#mPg').innerHTML = pages > 1 ? `<button class="btn ghost sm" id="mP" ${mf.page === 0 ? 'disabled' : ''}>Previous</button><span class="sub">Page ${mf.page + 1} of ${pages}</span><button class="btn ghost sm" id="mN" ${mf.page + 1 >= pages ? 'disabled' : ''}>Next</button>` : '';
     if (pages > 1) { $('#mP').onclick = () => { mf.page--; loadMsgs(cid); }; $('#mN').onclick = () => { mf.page++; loadMsgs(cid); }; }
   };
