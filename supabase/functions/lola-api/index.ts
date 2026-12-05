@@ -1,3 +1,4 @@
+// @ts-nocheck  (this file runs on Supabase's Deno runtime; VS Code without the Deno extension would show false errors)
 // LOLA backend: ONE Edge Function named "lola-api". Deploy with "Verify JWT" turned OFF
 // (this code checks the admin session itself; the webhook and scheduler can't send a JWT).
 //
@@ -18,9 +19,9 @@ async function secrets() {
   return SECRETS!;
 }
 let KEY: string | null = null;
-async function arkKey() {
+async function arkKey(): Promise<string> {
   if (KEY !== null) return KEY;
-  KEY = (await secrets()).arkesel_api_key || Deno.env.get("ARKESEL_API_KEY") || "";
+  KEY = String((await secrets()).arkesel_api_key || Deno.env.get("ARKESEL_API_KEY") || "");
   return KEY;
 }
 const NO_KEY = "No Arkesel API key saved yet. Open LOLA, Settings, paste your key and press Save key.";
@@ -34,6 +35,12 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 class HttpError extends Error { constructor(public status: number, m: string) { super(m); } }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+function normGh(raw: string) {
+  let d = String(raw).replace(/\D/g, "");
+  if (d.startsWith("233") && d.length === 12) { /* ok */ } else if (d.startsWith("0") && d.length === 10) d = "233" + d.slice(1); else if (d.length === 9) d = "233" + d; else return null;
+  return d[3] === "2" || d[3] === "5" ? d : null;
+}
+const testHits = new Map<string, number[]>();
 function safeEq(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 const cid = (v: unknown) => { const s = String(v ?? ""); if (!UUID.test(s)) throw new HttpError(400, "Invalid campaign id"); return s; };
 
@@ -43,7 +50,7 @@ type SendOutcome = { outcome: "accepted" | "rejected" | "uncertain" | "retry"; i
 type State = "delivered" | "failed" | "pending" | "unknown";
 interface Provider {
   name: string;
-  send(a: { to: string; message: string; sender: string; callbackUrl?: string }): Promise<SendOutcome>;
+  send(a: { to: string; message: string; sender: string; callbackUrl?: string; sandbox?: boolean }): Promise<SendOutcome>;
   status(id: string): Promise<{ state: State; raw: unknown }>;
   balance(): Promise<{ balance: number | null; raw: unknown }>;
 }
@@ -73,34 +80,49 @@ const arkHeaders = async () => ({ "api-key": await arkKey(), "Content-Type": "ap
 
 const arkesel: Provider = {
   name: "arkesel",
-  async send({ to, message, sender, callbackUrl }) {
+  async send({ to, message, sender, callbackUrl, sandbox }) {
     try {
       const r = await fetchT(`${ARK}/sms/send`, {
         method: "POST", headers: await arkHeaders(),
-        body: JSON.stringify({ sender, message, recipients: [to], ...(callbackUrl ? { callback_url: callbackUrl } : {}) }),
+        body: JSON.stringify({ sender, message, recipients: [to], ...(callbackUrl ? { callback_url: callbackUrl } : {}), ...(sandbox ? { sandbox: true } : {}) }),
       }, 20000);
       const text = await r.text(); let j: any = null; try { j = JSON.parse(text); } catch { /* not json */ }
+      const msg = String(j?.message ?? j?.error ?? j?.data?.message ?? (text ? text.slice(0, 200) : "Rejected by provider"));
       if (r.status === 429) return { outcome: "retry", error: "Rate limited by provider" };
-      if (r.status === 401 || r.status === 403) return { outcome: "rejected", error: "Provider rejected the API key", fatal: true };
+      // Arkesel refuses any send from a sender ID that is not registered/approved on the account that owns the key.
+      // That is a campaign-level problem: stop and keep the messages queued instead of failing every one.
+      if (/sender/i.test(msg) && /regist|approv|valid|exist|allowed|authori[sz]/i.test(msg))
+        return { outcome: "rejected", fatal: true, error: `Sender ID problem: "${sender}" is not registered or approved on the Arkesel account that owns this API key. Arkesel said: ${msg}` };
+      if (r.status === 402) return { outcome: "rejected", fatal: true, error: `Insufficient balance on your Arkesel account. ${msg}` };
+      if (r.status === 401 || r.status === 403) return { outcome: "rejected", fatal: true, error: /api.?key|authenticat|unauthori/i.test(msg) ? `Arkesel rejected the API key: ${msg}` : msg };
       if (r.status >= 500) return { outcome: "uncertain", error: `Provider error ${r.status}; delivery unknown` };
-      const ok = r.ok && (j?.status === "success" || j?.code === "ok" || j?.data);
+      const ok = r.ok && (j?.status === "success" || j?.code === "ok" || j?.data) && !/error|fail/i.test(String(j?.status ?? ""));
       if (ok) {
-        const d = Array.isArray(j.data) ? j.data[0] : j.data;
-        const id = d?.id ?? d?.sms_id ?? d?.message_id;
-        const credits = Number(d?.credits_used);
-        return { outcome: "accepted", id: id ? String(id) : undefined, credits: Number.isFinite(credits) ? credits : undefined };
+        // Arkesel returns one entry per recipient; a number it rejects comes back as an entry WITHOUT an id.
+        const entries = Array.isArray(j.data) ? j.data : [j.data];
+        const d = entries.find((e: any) => e && (e.id || e.sms_id || e.message_id));
+        if (!d) return { outcome: "rejected", error: "Arkesel did not accept this number: " + JSON.stringify(entries).slice(0, 160) };
+        const credits = Number(d.credits_used);
+        return { outcome: "accepted", id: String(d.id ?? d.sms_id ?? d.message_id), credits: Number.isFinite(credits) ? credits : undefined };
       }
-      const msg = String(j?.message ?? j?.error ?? text.slice(0, 160) ?? "Rejected");
       return { outcome: "rejected", error: msg, fatal: /balance|credit|insufficient|authenticat|api.?key/i.test(msg) };
     } catch (e) {
       return { outcome: "uncertain", error: (e as Error)?.name === "AbortError" ? "Timed out waiting for provider" : "Network error talking to provider" };
     }
   },
   async status(id) {
-    const r = await fetchT(ARK + ARK_STATUS_PATH(id), { headers: await arkHeaders() }, 15000);
-    const j: any = await r.json().catch(() => null);
-    if (!r.ok || !j) return { state: "unknown", raw: j };
-    return { state: mapState(j?.data?.status ?? j?.status ?? j?.data?.delivery_status), raw: j };
+    // Arkesel documents a message-reports lookup, but the field names are not public on the pages we could read,
+    // so this is best-effort. The delivery callback (sms_id + status) is the confirmed route.
+    const h = await arkHeaders();
+    const find = (j: any) => { const list = Array.isArray(j?.data) ? j.data : Array.isArray(j) ? j : j?.data ? [j.data] : []; const it = list.find((x: any) => String(x?.id ?? x?.sms_id ?? x?.uuid) === id) ?? list[0]; return it?.status ?? it?.delivery_status ?? j?.status; };
+    const attempts = [
+      () => fetchT(`${ARK}/sms/message-reports`, { method: "POST", headers: h, body: JSON.stringify({ ids: [id] }) }, 15000),
+      () => fetchT(ARK + ARK_STATUS_PATH(id), { headers: h }, 15000),
+    ];
+    for (const go of attempts) {
+      try { const r = await go(); const j: any = await r.json().catch(() => null); if (r.ok && j) { const st = mapState(find(j)); if (st !== "unknown") return { state: st, raw: j }; } } catch { /* try the next way */ }
+    }
+    return { state: "unknown", raw: null };
   },
   async balance() {
     // Try the v2 balance address first, then the check-balance address shown on the Arkesel dashboard API page.
@@ -179,6 +201,8 @@ async function precheck(c: any) {
   const s = await settings();
   if (!(await arkKey())) throw new HttpError(500, NO_KEY);
   if (!s?.sender_id) throw new HttpError(400, "Set your Sender ID in Settings first.");
+  const sid = String(s.sender_id).trim();
+  if (!/^[A-Za-z0-9]{3,11}$/.test(sid) || !/[A-Za-z]/.test(sid)) throw new HttpError(400, "Your Sender ID format is not valid. Use 3 to 11 letters or numbers, no spaces, at least one letter.");
   let bal: number | null = null;
   try { bal = (await refreshBalance()).balance; } catch { /* balance unavailable: allowed, UI warns */ }
   const price = s.price_per_segment ? Number(s.price_per_segment) : null;
@@ -216,26 +240,30 @@ async function processSlice(id: string, deadlineMs = 100000) {
   }
   const WEBHOOK_TOKEN = (await secrets()).webhook_token ?? "";
   const callbackUrl = WEBHOOK_TOKEN ? `${SB_URL}/functions/v1/lola-api/webhook/${WEBHOOK_TOKEN}` : undefined;
-  const queue = [...msgs]; const release: string[] = []; let fatal = ""; let slow = false;
+  const queue = [...msgs]; const release: any[] = []; let fatal = ""; let slow = false;
   const upd = (m: any, patch: Record<string, unknown>) => db.from("messages").update(patch).eq("id", m.id).eq("status", "submitting");
 
   async function worker() {
     while (queue.length) {
       const m = queue.shift()!;
-      if (fatal || slow || Date.now() - t0 > deadlineMs) { release.push(m.id); continue; }
+      if (fatal || slow || Date.now() - t0 > deadlineMs) { release.push(m); continue; }
       if (!m.contact_id || elig.get(m.contact_id) !== true) { await upd(m, { status: "skipped", failure_reason: "Contact no longer eligible (opted out, not consented, or deleted)" }); continue; }
       if (/\{\{/.test(m.rendered_body)) { await upd(m, { status: "skipped", failure_reason: "Unresolved placeholder in message" }); continue; }
-      const r = await p.send({ to: m.phone_e164, message: m.rendered_body, sender: s.sender_id, callbackUrl });
+      const r = await p.send({ to: m.phone_e164, message: m.rendered_body, sender: String(s.sender_id).trim(), callbackUrl });
       const now = new Date().toISOString();
       if (r.outcome === "accepted") await upd(m, { status: "submitted", provider_message_id: r.id ?? null, submitted_at: now, provider_cost: r.credits ?? null });
-      else if (r.outcome === "retry") { slow = true; release.push(m.id); }
+      else if (r.outcome === "retry") { slow = true; release.push(m); }
       else if (r.outcome === "uncertain") await upd(m, { status: "uncertain", failure_reason: r.error ?? "No confirmation from provider" });
-      else if (r.fatal) { fatal = r.error ?? "Provider refused the request"; release.push(m.id); }
+      else if (r.fatal) { fatal = r.error ?? "Provider refused the request"; release.push(m); }
       else await upd(m, { status: "failed", failure_reason: r.error ?? "Rejected by provider" });
     }
   }
   await Promise.all(Array.from({ length: 8 }, worker));
-  if (release.length) await db.from("messages").update({ status: "queued" }).in("id", release).eq("status", "submitting");
+  if (release.length) {   // never-sent messages go back to the queue WITHOUT using up one of their 5 attempts
+    const byAttempts = new Map<number, string[]>();
+    for (const m of release) { const a = Math.max(0, (m.submit_attempts ?? 1) - 1); if (!byAttempts.has(a)) byAttempts.set(a, []); byAttempts.get(a)!.push(m.id); }
+    for (const [a, idsr] of byAttempts) await db.from("messages").update({ status: "queued", submit_attempts: a }).in("id", idsr).eq("status", "submitting");
+  }
 
   if (fatal) {
     await db.from("campaigns").update({ status: "paused", last_error: fatal }).eq("id", id).eq("status", "sending");
@@ -255,10 +283,10 @@ async function processSlice(id: string, deadlineMs = 100000) {
 
 async function finalize(id: string) {
   const { data: c } = await db.from("campaigns").select("*").eq("id", id).single();
-  if (!c || c.actual_cost !== null) return;
+  if (!c) return;
   let used: number | null = null;
   try { const b = await refreshBalance(); if (b.balance !== null && c.balance_before !== null) used = Number(c.balance_before) - b.balance; } catch { /* ignore */ }
-  await db.from("campaigns").update({ actual_cost: used }).eq("id", id);
+  await db.from("campaigns").update({ actual_cost: used === null ? c.actual_cost : Number(c.actual_cost ?? 0) + used }).eq("id", id);
   await db.from("credit_transactions").insert({ kind: "campaign_usage", campaign_id: id, amount: used, note: `Campaign "${c.name}" (${c.submitted_count} submitted)` });
   await notify("campaign", "Campaign submitted", `"${c.name}": ${c.submitted_count} submitted, ${c.failed_count} failed. Delivery reports will update later.`, "#/campaigns?id=" + id, "sub-" + id);
 }
@@ -376,6 +404,32 @@ Deno.serve(async (req) => {
         SECRETS = null; KEY = null; await audit("api_key_saved", "settings", null, { last4: k.slice(-4) });
         return json({ ok: true, last4: k.slice(-4) });
       }
+      case "test_sms": {
+        const to = normGh(String(body.to ?? ""));
+        if (!to) throw new HttpError(400, "Enter a valid Ghana mobile number, like 0244123456.");
+        if (!(await arkKey())) throw new HttpError(500, NO_KEY);
+        const s = await settings(); if (!s?.sender_id) throw new HttpError(400, "Set your Sender ID in Settings first.");
+        const now = Date.now(); const h = (testHits.get(user.id) ?? []).filter((t) => now - t < 3600000);
+        if (h.length >= 10) throw new HttpError(429, "Test limit reached (10 per hour)."); h.push(now); testHits.set(user.id, h);
+        const sender = String(s.sender_id).trim();
+        const text = String(body.message ?? "").trim().slice(0, 160) || "LOLA test message. Your Arkesel connection works.";
+        const sandbox = body.sandbox === true;
+        const r = await getProvider(s.provider).send({ to, message: text, sender, sandbox });
+        await audit("test_sms_sent", "settings", null, { to_last4: to.slice(-4), outcome: r.outcome, sender, sandbox });
+        return json({ outcome: r.outcome, sender, sandbox, reason: r.error ?? null, id: r.id ?? null });
+      }
+      case "sender_status": {
+        const s = await settings(); const sender = String(s?.sender_id ?? "").trim();
+        if (!sender) throw new HttpError(400, "Set your Sender ID in Settings first.");
+        if (!(await arkKey())) throw new HttpError(500, NO_KEY);
+        let httpStatus = 0, txt = "";
+        try { const r = await fetchT(`https://sms.arkesel.com/api/v3/sender-ids/${encodeURIComponent(sender)}/status`, { headers: await arkHeaders() }, 15000); httpStatus = r.status; txt = (await r.text()).slice(0, 600); }
+        catch { throw new HttpError(502, "Could not reach Arkesel."); }
+        let j: any = null; try { j = JSON.parse(txt); } catch { /* not json */ }
+        const word = String(j?.data?.status ?? j?.data?.state ?? (j?.status && j.status !== "success" ? j.status : "")).toLowerCase();
+        const state = /approv|active|registered|live/.test(word) ? "approved" : /pend|review|submit|process/.test(word) ? "pending" : /reject|declin|denied|fail/.test(word) ? "rejected" : httpStatus === 404 ? "not_found" : "unknown";
+        return json({ sender, httpStatus, state, detail: j?.message ?? j?.data?.message ?? txt });
+      }
       case "webhook_url": {
         const t = (await secrets()).webhook_token;
         if (!t) throw new HttpError(500, "Webhook token missing. Re-check that LOLA_SETUP.sql finished.");
@@ -419,6 +473,7 @@ Deno.serve(async (req) => {
         try {
           const b = await refreshBalance(); const need = s.balance_unit === "ghs" ? (s.price_per_segment ? segs * Number(s.price_per_segment) : null) : segs;
           if (b.balance !== null && need !== null && b.balance < need) throw new HttpError(402, `Not enough balance to retry: need about ${need}, have ${b.balance}.`);
+          if (b.balance !== null) await db.from("campaigns").update({ balance_before: b.balance }).eq("id", id);
         } catch (e) { if (e instanceof HttpError && e.status === 402) throw e; }
         const idsq = ok.map((m) => m.id);
         for (let i = 0; i < idsq.length; i += 200) await db.from("messages").update({ status: "queued", failure_reason: null, provider_message_id: null, submitted_at: null, delivered_at: null }).in("id", idsq.slice(i, i + 200)).eq("status", "failed");

@@ -214,7 +214,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
 .flyby{position:absolute;left:-8%;bottom:14%;width:34px;fill:none;stroke:#ffc933;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;filter:drop-shadow(0 0 8px rgba(255,201,51,.8));animation:fly 15s ease-in-out infinite 3.5s;pointer-events:none}
 
 #auth .auth-card{position:relative;width:100%;max-width:410px;padding:1.7rem 1.5rem 1.3rem;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 80px rgba(8,2,30,.55),inset 0 1px 0 rgba(255,255,255,.25);color:#fff;animation:cardIn 1s cubic-bezier(.16,1,.3,1) both;transform-style:preserve-3d}
-#auth .auth-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ang),transparent 0 72%,rgba(255,201,51,.95) 86%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinang 7s linear infinite;pointer-events:none}
+#auth .auth-card::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ang),transparent 0 72%,rgba(255,201,51,.95) 86%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:spinang 7s linear infinite;pointer-events:none}
 @media(hover:hover) and (pointer:fine){#auth .auth-card{transition:transform .25s ease-out;transform:perspective(1000px) rotateX(calc(var(--my)*-2.4deg)) rotateY(calc(var(--mx)*3.2deg))}}
 #auth .auth-card.shake{animation:shake .55s cubic-bezier(.36,.07,.19,.97) both}
 #auth .auth-card.success{animation:pulse .8s ease both}
@@ -1895,7 +1895,7 @@ async function viewDetail(v, id) {
     if (['draft', 'cancelled'].includes(st) || (st === 'failed' && !c.submitted_count)) btns.push(`<button class="btn ghost" id="aDel">${ic('trash')} Delete</button>`);
     const card = (l, x, f = '') => `<div class="card stat"><div class="lab">${l}</div><div class="num mono">${x}</div><div class="foot">${f}</div></div>`;
     v.innerHTML = `<div class="page-head"><div><a class="link" href="#/campaigns" style="padding:0">← Campaigns</a><h1>${esc(c.name)}</h1><p class="sub">${chip(st)} ${st === 'scheduled' ? 'Starts ' + when(c.scheduled_at) + ' (Ghana time)' : 'Created ' + when(c.created_at)}</p></div></div>
-      ${c.last_error ? `<div class="bad" style="margin-bottom:1rem">${esc(c.last_error)}</div>` : ''}
+      ${c.last_error ? `<div class="bad" style="margin-bottom:1rem">${esc(c.last_error)}${/sender/i.test(c.last_error) ? '<br><br><b>How to fix:</b> open Arkesel, tap <b>Sender IDs</b>, and check your sender name is listed as <b>Approved</b>, spelled exactly like in LOLA Settings, on the same Arkesel account that made your API key. Then come back here and tap <b>Resume</b>. Nothing was lost: your messages are still waiting.' : ''}</div>` : ''}
       ${n.uncertain ? `<div class="warn" style="margin-bottom:1rem"><b>${n.uncertain} message(s) have no confirmation from the provider.</b> They were NOT resent automatically. Use "Check delivery" first (messages with a provider ID are looked up). For those with no ID, check your Arkesel dashboard, then choose: <span class="row" style="margin-top:.5rem"><button class="btn ghost sm" id="uFail">Mark as failed</button><button class="btn ghost sm" id="uQueue">Re-queue to send again</button></span></div>` : ''}
       <div class="cards">${card('Recipients', fmt(total))}${card('SMS segments', fmt(c.total_segments), c.estimated_cost != null ? 'Est. GHS ' + Number(c.estimated_cost).toFixed(2) : 'Cost estimate unavailable')}${card('Submitted', fmt(c.submitted_count), 'Accepted by provider')}${card('Delivered', fmt(c.delivered_count), 'Confirmed')}${card('Failed', fmt(c.failed_count))}${card('Waiting', fmt(n.queued + n.pending), `${fmt(n.queued)} queued · ${fmt(n.pending)} pending`)}</div>
       <div class="card" style="margin-bottom:.8rem"><div class="row" style="justify-content:space-between"><b>Progress ${pct}%</b><span class="sub">${c.send_mode === 'batch' ? `Batch ${c.current_batch} of ${c.total_batches || '—'} · ${c.batch_size} per batch · ${c.batch_pause_seconds}s pause` : 'Immediate sending'}</span></div><div class="bar" style="margin-top:.5rem"><i style="width:${pct}%"></i></div>
@@ -1912,7 +1912,7 @@ async function viewDetail(v, id) {
     on('#aBack', async () => { if (!await confirmDialog('Edit content?', 'The campaign returns to draft and must be prepared and scheduled again.', 'Edit')) return; await sb.from('campaigns').update({ status: 'draft', scheduled_at: null, prepared_at: null }).eq('id', c.id).eq('status', 'scheduled'); L.audit('campaign_unscheduled', 'campaign', c.id); location.hash = '#/composer?id=' + c.id; });
     on('#aCancel', async () => { if (!await confirmDialog('Cancel campaign?', 'Unsent messages will be skipped. This cannot be undone.', 'Cancel campaign')) return; try { await api('cancel', { campaign_id: c.id }); toast('Campaign cancelled.', 'ok'); } catch (e) { toast(e.message, 'err'); } draw(); });
     on('#aPause', async () => { try { await api('pause', { campaign_id: c.id }); toast('Pausing after the current batch.'); } catch (e) { toast(e.message, 'err'); } draw(); });
-    on('#aResume', async () => { if (!navigator.onLine) return toast('You are offline.', 'err'); try { if (c.status === 'paused') { toast('Resuming…'); const r = await api('resume', { campaign_id: c.id }); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); } else return runLoop(c.id, draw); } catch (e) { toast(e.message, 'err'); } draw(); });
+    on('#aResume', async () => { if (!navigator.onLine) return toast('You are offline.', 'err'); try { if (c.status === 'paused') { toast('Resuming…'); const r = await api('resume', { campaign_id: c.id }); if (r.status === 'paused' && r.error) toast(r.error, 'err'); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); } else return runLoop(c.id, draw); } catch (e) { toast(e.message, 'err'); } draw(); });
     on('#aRefresh', async () => { try { toast('Checking with the provider…'); const r = await api('refresh', { campaign_id: c.id }); toast(`Checked ${r.checked} of ${r.total} messages.`, 'ok'); } catch (e) { toast(e.message, 'err'); } draw(); });
     on('#aRetry', async () => {
       if (!navigator.onLine) return toast('You are offline.', 'err');
@@ -1923,7 +1923,7 @@ async function viewDetail(v, id) {
     on('#aRest', async () => {
       if (!navigator.onLine) return toast('You are offline.', 'err');
       if (!await confirmDialog('Send the remaining messages?', 'These messages were prepared but have not been sent yet.', 'Send')) return;
-      try { const r = await api('resume', { campaign_id: c.id }); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); toast('Done.', 'ok'); } catch (e) { toast(e.message, 'err'); } draw();
+      try { const r = await api('resume', { campaign_id: c.id }); if (r.status === 'paused' && r.error) toast(r.error, 'err'); if (!r.done && r.status === 'sending') return runLoop(c.id, draw); toast('Done.', 'ok'); } catch (e) { toast(e.message, 'err'); } draw();
     });
     on('#aExport', () => exportReport(c));
     on('#aDup', () => duplicate(c));
@@ -1981,7 +1981,7 @@ async function reviewSend(c) {
     const { error } = await sb.from('campaigns').update({ send_mode: mode, batch_size: mode === 'batch' ? size : null, batch_pause_seconds: mode === 'batch' ? pause : 0, total_batches: mode === 'batch' ? Math.ceil(c.total_recipients / size) : 1 }).eq('id', c.id).in('status', ['draft', 'scheduled']);
     if (error) return toast(error.message, 'err');
     closeModal();
-    try { toast('Sending started…'); const r = await api('start', { campaign_id: c.id }); L.audit('campaign_send_confirmed', 'campaign', c.id, { mode }); if (!r.done && r.status === 'sending') return runLoop(c.id, () => viewDetail($('#view'), c.id)); }
+    try { toast('Sending started…'); const r = await api('start', { campaign_id: c.id }); L.audit('campaign_send_confirmed', 'campaign', c.id, { mode }); if (r.status === 'paused' && r.error) toast(r.error, 'err'); if (!r.done && r.status === 'sending') return runLoop(c.id, () => viewDetail($('#view'), c.id)); }
     catch (er) { toast(er.message, 'err'); }
     viewDetail($('#view'), c.id);
   };
@@ -1993,7 +1993,7 @@ async function runLoop(id, redraw) {
     for (;;) {
       if (!navigator.onLine) { toast('Offline: sending paused. Press Resume when you are back online.', 'err'); break; }
       if (!$('#mList')) break; // user navigated away: loop stops, campaign stays sending; they can resume
-      const r = await api('continue', { campaign_id: id });
+      const r = await api('continue', { campaign_id: id }); if (r.status === 'paused' && r.error) toast(r.error, 'err');
       const bar = $('.bar i'); if (bar && r.total) bar.style.width = Math.min(100, Math.round((r.submitted + r.failed) / r.total * 100)) + '%';
       if (++n % 3 === 0) redraw();
       if (r.done || r.status !== 'sending') break;
@@ -2175,6 +2175,11 @@ async function viewSettings(v) {
      <div class="kv"><span>API key</span><b id="akStat">Checking…</b></div>
      <form id="akF" class="stack" novalidate><label>Paste your Arkesel API key here<input type="password" name="k" autocomplete="off" placeholder="Paste the key you copied in Arkesel"></label><button class="btn primary">Save key</button></form>
      <p class="sub" style="margin:0">The key is stored only on the server. Nobody can read it back, not even you.</p>
+     <h2 style="margin-top:.6rem">Check your Sender ID</h2>
+     <button type="button" class="btn ghost" id="sidChk">Ask Arkesel if my Sender ID is approved</button><div id="sidOut"></div>
+     <h2 style="margin-top:.6rem">Test sending</h2>
+     <form id="tsF" class="stack" novalidate><label>Your own phone number<input name="to" inputmode="tel" placeholder="0244123456"></label>
+       <div class="row"><button class="btn ghost" type="submit" data-m="sandbox">Practice send (free, not delivered)</button><button class="btn primary" type="submit" data-m="real">Send real test (1 credit)</button></div></form><div id="tsOut"></div>
      <h2 style="margin-top:.6rem">SMS provider</h2>
      <div class="kv"><span>Provider</span><b>Arkesel</b></div><div class="kv"><span>Connection</span><b>${esc(p?.connection_status || 'unknown')}</b></div><div class="kv"><span>Last successful connection</span><b>${p?.last_connected_at ? when(p.last_connected_at) : 'Never'}</b></div>
      <div class="kv"><span>Balance</span><b>${p?.last_balance != null ? fmt(p.last_balance) : 'Unavailable'}</b></div><div class="kv"><span>Last refresh</span><b>${p?.last_balance_at ? when(p.last_balance_at) : 'Never'}</b></div>
@@ -2189,10 +2194,29 @@ async function viewSettings(v) {
     <div class="card stack"><h2>Record opt-outs</h2><p class="sub" style="margin:0">Paste phone numbers of people who asked to stop. They are excluded from every future campaign immediately.</p><textarea id="ooT" style="min-height:90px" placeholder="0244123456&#10;0551234567"></textarea><button class="btn ghost" id="ooGo">Opt these numbers out</button></div>
     <div class="card stack"><h2>Backup and export</h2><p class="sub" style="margin:0">Export regularly. Keep copies somewhere private.</p><div class="row"><button class="btn ghost sm" id="bkC">Contacts (CSV)</button><button class="btn ghost sm" id="bkAll">Everything (JSON)</button><button class="btn primary sm" id="bkCloud">Save to cloud</button></div><ul class="list" id="bkList"></ul></div>
     <div class="card stack"><h2>Install app</h2><p class="sub" style="margin:0">Android/Chrome: use the button. iPhone: Share, then "Add to Home Screen".</p><button class="btn ghost" id="inst">Install LOLA</button></div>
-    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><p class="sub" style="margin:0">App version <b>1.7</b> (retry and resend update). If you do not see 1.7 here, the old version is still loaded.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
+    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><p class="sub" style="margin:0">App version <b>1.9</b> (practice send and sender check). If you do not see 1.9 here, the old version is still loaded.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
   L.eyes(v);
   L.api('api_key_status').then(r => { $('#akStat').textContent = r.configured ? 'Saved (ends …' + r.last4 + ')' : 'Not saved yet'; }).catch(() => { $('#akStat').textContent = 'Cannot check: is lola-api deployed?'; });
   $('#akF').onsubmit = async e => { e.preventDefault(); const k = e.target.elements.k.value.trim(); if (k.length < 10) return toast('Paste the full key.', 'err'); try { const r = await L.api('set_api_key', { key: k }); e.target.reset(); $('#akStat').textContent = 'Saved (ends …' + r.last4 + ')'; toast('Key saved. Now press Test connection.', 'ok'); } catch (er) { toast(er.message, 'err'); } };
+  $('#sidChk').onclick = async () => {
+    const out = $('#sidOut'); out.innerHTML = '<div class="note">Asking Arkesel…</div>';
+    try {
+      const r = await L.api('sender_status');
+      const m = { approved: ['good', 'Arkesel says it is approved.'], pending: ['warn', 'Arkesel says it is still pending approval.'], rejected: ['bad', 'Arkesel says it was rejected.'], not_found: ['bad', 'Arkesel does not know this Sender ID on the account that owns your API key.'], unknown: ['warn', 'Arkesel answered, but the status could not be read.'] }[r.state] || ['warn', 'Unclear answer.'];
+      out.innerHTML = `<div class="${m[0]}"><b>${esc(r.sender)}</b>: ${m[1]}<br><small>Arkesel replied (${r.httpStatus}): ${esc(String(r.detail || '').slice(0, 300))}</small></div>`;
+    } catch (er) { out.innerHTML = `<div class="bad">${esc(er.message)}</div>`; }
+  };
+  $('#tsF').onsubmit = async e => {
+    e.preventDefault(); const to = e.target.elements.to.value.trim(); if (!to) return toast('Type your phone number.', 'err');
+    const sandbox = (e.submitter && e.submitter.dataset.m) === 'sandbox';
+    const out = $('#tsOut'); out.innerHTML = '<div class="note">Sending…</div>';
+    try {
+      const r = await L.api('test_sms', { to, sandbox });
+      out.innerHTML = r.outcome === 'accepted' ? (r.sandbox ? `<div class="good"><b>Practice send accepted.</b> Nothing was delivered or charged. Arkesel accepted the key and the sender <b>${esc(r.sender)}</b>. Now try <b>Send real test</b>.</div>` : `<div class="good"><b>Arkesel accepted it.</b> People will see the sender <b>${esc(r.sender)}</b>. Check your phone in a moment.</div>`)
+        : r.outcome === 'uncertain' ? `<div class="warn"><b>No clear answer from Arkesel</b> (${esc(r.reason)}). Check your phone before trying again.</div>`
+        : `<div class="bad"><b>Arkesel refused it.</b> Sender used: <b>${esc(r.sender)}</b><br>${esc(r.reason)}<br><br>If it says the sender is not registered: tap <b>Ask Arkesel if my Sender ID is approved</b> above, and check Arkesel's <b>Sender IDs</b> page for the exact name, on the same account that made your API key.</div>`;
+    } catch (er) { out.innerHTML = `<div class="bad">${esc(er.message)}</div>`; }
+  };
   const si = () => { const s = $('[name=sid]').value.trim(); const ok = /^[A-Za-z0-9]{3,11}$/.test(s) && /[A-Za-z]/.test(s); $('#sidInfo').textContent = `${s.length}/11 characters. ${s ? (ok ? 'Format looks valid. The mobile networks must still approve it, and people cannot reply to a sender name.' : 'Invalid: use 3 to 11 letters or numbers, no spaces, at least one letter.') : ''}`; return ok; };
   $('[name=sid]').oninput = si; si();
   $('#pvF').onsubmit = async e => {
