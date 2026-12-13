@@ -46,7 +46,7 @@ const cid = (v: unknown) => { const s = String(v ?? ""); if (!UUID.test(s)) thro
 
 // ===================== PROVIDER LAYER =====================
 // To add Hubtel later: write another object that satisfies Provider and pick it in getProvider().
-type SendOutcome = { outcome: "accepted" | "rejected" | "uncertain" | "retry"; id?: string; credits?: number; error?: string; fatal?: boolean };
+type SendOutcome = { outcome: "accepted" | "rejected" | "uncertain" | "retry"; id?: string; credits?: number; error?: string; fatal?: boolean; route?: "v1" | "v2" };
 type State = "delivered" | "failed" | "pending" | "unknown";
 interface Provider {
   name: string;
@@ -78,10 +78,28 @@ export function mapState(s: unknown): State {
 }
 const arkHeaders = async () => ({ "api-key": await arkKey(), "Content-Type": "application/json" });
 
+// Arkesel's older "send-sms" address (shown on the dashboard API page). Used only when the newer address says the
+// Sender ID is not registered, so it can never double-send. It returns no per-message id, so delivery is not tracked here.
+let preferLegacyUntil = 0;
+async function sendLegacy(a: { to: string; message: string; sender: string }): Promise<SendOutcome> {
+  try {
+    const url = `https://sms.arkesel.com/sms/api?action=send-sms&api_key=${encodeURIComponent(await arkKey())}&to=${encodeURIComponent(a.to)}&from=${encodeURIComponent(a.sender)}&sms=${encodeURIComponent(a.message)}`;
+    const r = await fetchT(url, {}, 20000);
+    const txt = await r.text(); let j: any = null; try { j = JSON.parse(txt); } catch { /* not json */ }
+    const code = String(j?.code ?? "").toLowerCase();
+    if (code === "ok" || /successfully sent/i.test(String(j?.message ?? ""))) return { outcome: "accepted", id: "v1-" + crypto.randomUUID(), route: "v1" };
+    if (r.status >= 500) return { outcome: "uncertain", error: `Older route error ${r.status}; delivery unknown`, route: "v1" };
+    return { outcome: "rejected", error: String(j?.message ?? txt.slice(0, 160) ?? "Rejected"), route: "v1" };
+  } catch (e) { return { outcome: "uncertain", error: "No response from Arkesel's older route", route: "v1" }; }
+}
+
 const arkesel: Provider = {
   name: "arkesel",
   async send({ to, message, sender, callbackUrl, sandbox }) {
     try {
+      if (!sandbox && Date.now() < preferLegacyUntil) {   // the newer route recently refused this Sender ID but the older route worked
+        const alt = await sendLegacy({ to, message, sender }); if (alt.outcome === "accepted" || alt.outcome === "uncertain") return alt;
+      }
       const r = await fetchT(`${ARK}/sms/send`, {
         method: "POST", headers: await arkHeaders(),
         body: JSON.stringify({ sender, message, recipients: [to], ...(callbackUrl ? { callback_url: callbackUrl } : {}), ...(sandbox ? { sandbox: true } : {}) }),
@@ -91,8 +109,15 @@ const arkesel: Provider = {
       if (r.status === 429) return { outcome: "retry", error: "Rate limited by provider" };
       // Arkesel refuses any send from a sender ID that is not registered/approved on the account that owns the key.
       // That is a campaign-level problem: stop and keep the messages queued instead of failing every one.
-      if (/sender/i.test(msg) && /regist|approv|valid|exist|allowed|authori[sz]/i.test(msg))
-        return { outcome: "rejected", fatal: true, error: `Sender ID problem: "${sender}" is not registered or approved on the Arkesel account that owns this API key. Arkesel said: ${msg}` };
+      if (/sender/i.test(msg) && /regist|approv|valid|exist|allowed|authori[sz]/i.test(msg)) {
+        let older = "";
+        if (!sandbox) {
+          const alt = await sendLegacy({ to, message, sender });
+          if (alt.outcome === "accepted" || alt.outcome === "uncertain") { if (alt.outcome === "accepted") preferLegacyUntil = Date.now() + 10 * 60000; return alt; }
+          older = ` The older Arkesel route also refused it: ${alt.error ?? "no reason given"}.`;
+        }
+        return { outcome: "rejected", fatal: true, error: `Sender ID problem: "${sender}" is not registered or approved on the Arkesel account that owns this API key. Arkesel said: ${msg}${older}` };
+      }
       if (r.status === 402) return { outcome: "rejected", fatal: true, error: `Insufficient balance on your Arkesel account. ${msg}` };
       if (r.status === 401 || r.status === 403) return { outcome: "rejected", fatal: true, error: /api.?key|authenticat|unauthori/i.test(msg) ? `Arkesel rejected the API key: ${msg}` : msg };
       if (r.status >= 500) return { outcome: "uncertain", error: `Provider error ${r.status}; delivery unknown` };
@@ -103,7 +128,7 @@ const arkesel: Provider = {
         const d = entries.find((e: any) => e && (e.id || e.sms_id || e.message_id));
         if (!d) return { outcome: "rejected", error: "Arkesel did not accept this number: " + JSON.stringify(entries).slice(0, 160) };
         const credits = Number(d.credits_used);
-        return { outcome: "accepted", id: String(d.id ?? d.sms_id ?? d.message_id), credits: Number.isFinite(credits) ? credits : undefined };
+        return { outcome: "accepted", id: String(d.id ?? d.sms_id ?? d.message_id), credits: Number.isFinite(credits) ? credits : undefined, route: "v2" };
       }
       return { outcome: "rejected", error: msg, fatal: /balance|credit|insufficient|authenticat|api.?key/i.test(msg) };
     } catch (e) {
@@ -131,18 +156,19 @@ const arkesel: Provider = {
       const c = [j?.data?.sms_balance, j?.sms_balance, j?.data?.balance, j?.balance];
       return c.map((x) => (x === undefined || x === null || x === "" ? NaN : Number(x))).find((x) => Number.isFinite(x)) ?? null;
     };
+    const acct = (j: any) => { const a = j?.data?.user ?? j?.data?.name ?? j?.data?.username ?? j?.user ?? j?.name ?? null; return a ? String(a).slice(0, 60) : null; };
     let reached = false, denied = false;
     try {
       const r = await fetchT(ARK + ARK_BALANCE_PATH, { headers: await arkHeaders() }, 15000); reached = true;
       if (r.status === 401 || r.status === 403) denied = true;
       const j: any = await r.json().catch(() => null);
-      if (r.ok) { const n = pick(j); if (n !== null) return { balance: n, raw: { source: "v2" } }; }
+      if (r.ok) { const n = pick(j); if (n !== null) return { balance: n, raw: { source: "v2", account: acct(j) } }; }
     } catch { /* fall through to v1 */ }
     try {
       const r = await fetchT(`https://sms.arkesel.com/sms/api?action=check-balance&api_key=${encodeURIComponent(await arkKey())}&response=json`, {}, 15000); reached = true;
       if (r.status === 401 || r.status === 403) denied = true;
       const j: any = await r.json().catch(() => null);
-      if (r.ok) { const n = pick(j); if (n !== null) return { balance: n, raw: { source: "v1" } }; }
+      if (r.ok) { const n = pick(j); if (n !== null) return { balance: n, raw: { source: "v1", account: acct(j) } }; }
     } catch { /* ignore */ }
     if (!reached) throw new HttpError(502, "Could not reach the SMS provider.");
     if (denied) throw new HttpError(502, "Provider rejected the API key");
@@ -185,10 +211,10 @@ async function refreshBalance() {
   const s = await settings(); const p = getProvider(s?.provider);
   if (!(await arkKey())) throw new HttpError(500, NO_KEY);
   try {
-    const { balance } = await p.balance(); const now = new Date().toISOString();
+    const { balance, raw } = await p.balance(); const now = new Date().toISOString();
     await db.from("sms_provider_settings").update({ connection_status: "connected", last_connected_at: now, last_balance: balance, last_balance_at: balance === null ? s.last_balance_at : now }).eq("id", s.id);
     if (balance !== null) await db.from("credit_transactions").insert({ kind: "balance_snapshot", balance_after: balance, note: "Balance refresh" });
-    return { balance, unit: s.balance_unit, at: now, available: balance !== null };
+    return { balance, unit: s.balance_unit, at: now, available: balance !== null, account: (raw as any)?.account ?? null };
   } catch (e) {
     await db.from("sms_provider_settings").update({ connection_status: "error" }).eq("id", s.id);
     await notify("provider", "Provider connection problem", (e as Error).message, "#/settings", "prov-" + new Date().toISOString().slice(0, 13));
@@ -395,14 +421,49 @@ Deno.serve(async (req) => {
     const user = await requireAdmin(req); rateLimit(user.id);
     switch (action) {
       case "balance": return json(await refreshBalance());
-      case "api_key_status": { const k = await arkKey(); return json({ configured: !!k, last4: k ? k.slice(-4) : "" }); }
+      case "api_key_status": { const k = await arkKey(); return json({ configured: !!k, last4: k ? k.slice(-4) : "", length: k.length }); }
+      case "reveal_api_key": {
+        const k = await arkKey(); if (!k) throw new HttpError(404, NO_KEY);
+        await audit("api_key_revealed", "settings", null, null); return json({ key: k, length: k.length });
+      }
+      case "diagnose": {
+        const key = await arkKey(); if (!key) throw new HttpError(500, NO_KEY);
+        const st = await settings(); const sender = String(st?.sender_id ?? "").trim(); const tests: any[] = [];
+        const probe = async (name: string, go: () => Promise<Response>, need: "balance" | "plain" = "plain") => {
+          try {
+            const r = await go(); const txt = (await r.text()).slice(0, 400); let j: any = null; try { j = JSON.parse(txt); } catch { /* not json */ }
+            const bal = [j?.data?.sms_balance, j?.sms_balance, j?.balance].map((x) => (x === undefined || x === null || x === "" ? NaN : Number(x))).find((x) => Number.isFinite(x));
+            const words = String(j?.status ?? "") + " " + String(j?.code ?? "") + " " + String(j?.message ?? j?.error ?? "");
+            const clean = r.ok && !/error|fail|invalid|unauth|denied|not registered/i.test(words);
+            tests.push({ name, http: r.status, ok: need === "balance" ? clean && bal !== undefined : clean, message: String(j?.message ?? j?.error ?? (typeof j?.status === "string" ? j.status : "") ?? "").slice(0, 200) || txt.slice(0, 160), balance: bal ?? null });
+          } catch { tests.push({ name, http: 0, ok: false, message: "No answer from Arkesel (network or timeout)", balance: null }); }
+        };
+        await probe("Newer route: read balance", async () => fetchT(ARK + ARK_BALANCE_PATH, { headers: await arkHeaders() }, 15000), "balance");
+        await probe("Older route: read balance", async () => fetchT(`https://sms.arkesel.com/sms/api?action=check-balance&api_key=${encodeURIComponent(key)}&response=json`, {}, 15000), "balance");
+        if (sender) await probe("Sender ID status", async () => fetchT(`https://sms.arkesel.com/api/v3/sender-ids/${encodeURIComponent(sender)}/status`, { headers: await arkHeaders() }, 15000));
+        if (sender) await probe("Practice send (sandbox, nothing delivered)", async () => fetchT(`${ARK}/sms/send`, { method: "POST", headers: await arkHeaders(), body: JSON.stringify({ sender, message: "LOLA connection check", recipients: ["233244000000"], sandbox: true }) }, 15000));
+        return json({ keyLength: key.length, last4: key.slice(-4), sender, tests });
+      }
       case "set_api_key": {
-        const k = String(body.key ?? "").trim();
+        let k = String(body.key ?? "").trim().replace(/^["'`]+|["'`]+$/g, "");
+        const m = k.match(/api[_-]?key=([^&\s#]*)/i);
+        if (m) {
+          if (!m[1]) throw new HttpError(400, "That is a web address and the key part of it is EMPTY. In Arkesel, tap Generate new key, then Update, then copy the key itself (not a web address).");
+          k = decodeURIComponent(m[1]);
+        }
+        if (/^https?:\/\//i.test(k)) throw new HttpError(400, "That is a web address, not an API key. Copy the key itself from the key box in Arkesel.");
+        k = k.replace(/^(bearer|api-key:?)\s+/i, "");
         if (k.length < 10 || k.length > 300 || /\s/.test(k)) throw new HttpError(400, "That does not look like a full API key. Copy it again from Arkesel.");
         const { error } = await db.from("system_secrets").upsert({ key: "arkesel_api_key", value: k }, { onConflict: "key" });
         if (error) throw new HttpError(500, "Could not save the key.");
         SECRETS = null; KEY = null; await audit("api_key_saved", "settings", null, { last4: k.slice(-4) });
-        return json({ ok: true, last4: k.slice(-4) });
+        // Immediately ask Arkesel whether it accepts this key (reads the SMS balance with it).
+        let verified = false, balance: number | null = null, problem = "";
+        let account: string | null = null;
+        try { const b = await refreshBalance(); balance = b.balance; account = b.account; verified = b.balance !== null; if (!verified) problem = "Arkesel answered but did not return a balance for this key."; }
+        catch (e) { problem = (e as Error).message; }
+        if (!verified) { const st = await settings(); await db.from("sms_provider_settings").update({ last_balance: null, last_balance_at: null, connection_status: "error" }).eq("id", st.id); }
+        return json({ ok: true, last4: k.slice(-4), length: k.length, verified, balance, account, problem });
       }
       case "test_sms": {
         const to = normGh(String(body.to ?? ""));
@@ -416,7 +477,7 @@ Deno.serve(async (req) => {
         const sandbox = body.sandbox === true;
         const r = await getProvider(s.provider).send({ to, message: text, sender, sandbox });
         await audit("test_sms_sent", "settings", null, { to_last4: to.slice(-4), outcome: r.outcome, sender, sandbox });
-        return json({ outcome: r.outcome, sender, sandbox, reason: r.error ?? null, id: r.id ?? null });
+        return json({ outcome: r.outcome, sender, sandbox, route: r.route ?? "v2", reason: r.error ?? null, id: r.id ?? null });
       }
       case "sender_status": {
         const s = await settings(); const sender = String(s?.sender_id ?? "").trim();
