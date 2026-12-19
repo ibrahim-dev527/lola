@@ -1,4 +1,5 @@
 {
+  "rewrites": [ { "source": "/join/:slug", "destination": "/api/join?slug=:slug" } ],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },

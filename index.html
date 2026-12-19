@@ -166,6 +166,7 @@ input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid 
 .dlg.wide{max-width:580px;max-height:92dvh;overflow-y:auto}
 .check{flex-direction:row;align-items:center;gap:.6rem;font-weight:500}
 .kvs{margin-top:.8rem}.kv{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-top:1px solid var(--line);font-size:.9rem}.kv span{color:var(--text2)}.kv b{text-align:right;font-weight:600;word-break:break-word}
+.pcrow{display:flex;align-items:center;gap:.6rem;width:100%;padding:.85rem .9rem;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:left;min-height:48px}.pcrow.on{border-color:var(--accent);background:var(--muted)}.pcname{flex:1;font-weight:600}.pccnt{color:var(--text2);font-size:.82rem}.pctick{width:1.4rem;text-align:center;font-weight:800;color:var(--ok)}.bigcount{font-size:2.6rem;font-weight:800;line-height:1;color:var(--accent)}
 .gcards{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .gcard{text-align:left;font:inherit;color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:.2rem}
 .gcard b{font-size:1rem}.gcard span{color:var(--text2);font-size:.85rem}.gcard .ok{color:var(--ok);font-weight:600}.gcard small{color:var(--text2);margin-top:.3rem}
@@ -850,7 +851,7 @@ function applyFilters(r) {
   const { q, f } = st;
   if (q) {
     const s = safeQ(q); const dg = s.replace(/\D/g, '').replace(/^0+/, '');
-    if (s) r = r.or(`full_name.ilike.%${s}%,email.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : ''));
+    if (s) r = r.or(`full_name.ilike.%${s}%,email.ilike.%${s}%,class.ilike.%${s}%,level.ilike.%${s}%,department.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : ''));
   }
   if (f.consent) r = r.eq('consent_status', f.consent);
   if (f.level) r = r.eq('level', f.level);
@@ -1025,7 +1026,7 @@ function addSheet(tab = 'quick') {
   modal(`<h3>Add contacts</h3>
     <div class="pills" id="asTabs"><button class="pill" data-t="quick">One by one</button><button class="pill" data-t="paste">Type or paste many</button><button class="pill" data-t="phone">From my phone</button><button class="pill" data-t="file">Spreadsheet</button></div>
     <div id="asBody" style="margin-top:.8rem"></div>
-    <div class="card" style="margin-top:.8rem;padding:.8rem"><label class="check" style="margin:0"><input type="checkbox" id="asConsent" ${localStorage.getItem('lola_agreed') === '1' ? 'checked' : ''}> <span><b>These people agreed to receive my messages</b></span></label>
+    <div class="card" style="margin-top:.8rem;padding:.8rem"><label class="check" style="margin:0"><input type="checkbox" id="asConsent" ${localStorage.getItem('lola_agreed') !== '0' ? 'checked' : ''}> <span><b>These people agreed to receive my messages</b></span></label>
       <p class="sub" style="margin:.3rem 0 0;font-size:.82rem">LOLA only sends to people marked as agreed. You can change this later.</p></div>
     <div class="row end" style="margin-top:.8rem"><button class="btn ghost" data-close>Done</button></div>`);
   const dlg = $('#formDlg'); dlg.onclose = () => { dlg.onclose = null; if (added) { loadMeta().catch(() => {}); if ($('#clist')) { loadList(); drawBanner(); } } };
@@ -1306,7 +1307,7 @@ async function viewImport(v) {
       <div class="fgrid2">${targets.map(([k, l]) => `<label>${esc(l)}<select data-map="${k}"><option value="-1">— ignore —</option>${imp.headers.map((h, i) => `<option value="${i}" ${imp.map[k] === i ? 'selected' : ''}>${esc(h || 'Column ' + (i + 1))}</option>`).join('')}</select></label>`).join('')}</div>
       <h2 style="margin-top:.6rem">Consent for these contacts</h2>
       <p class="sub">Having a number is not consent. Only choose Consented if these people agreed to receive your messages.</p>
-      <div class="fgrid2"><label>Status<select id="iCons"><option value="unknown">Unknown (cannot be messaged yet)</option><option value="pending">Pending</option><option value="granted">Consented</option></select></label>
+      <div class="fgrid2"><label>Status<select id="iCons"><option value="granted">Consented (can be messaged)</option><option value="unknown">Unknown (cannot be messaged yet)</option><option value="pending">Pending</option></select></label>
       <label>Note (optional)<input id="iNote" placeholder="e.g. Signed list at rally"></label>
       <label>Source label<input id="iSrc" value="${esc(imp.name)}" maxlength="80"></label></div>
       <div class="row"><button class="btn ghost" id="iCancel">Cancel</button><button class="btn primary" id="iCheck">Check data</button></div>`;
@@ -1411,6 +1412,71 @@ async function segCount(rules, eligible) {
 }
 
 /* ---------- groups ---------- */
+const joinLink = g => `${location.origin}/join/${g.join_slug || g.join_token}`;
+const copyText = async (t, inputId) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const i = inputId && $('#' + inputId); if (!i) return false; i.select(); i.setSelectionRange(0, 999); try { return document.execCommand('copy'); } catch (x) { return false; } } };
+function shareModal(g) {
+  const link = joinLink(g), msg = `Please add your full name and phone number for ${g.name}: ${link}`;
+  modal(`<h3>Share the link for ${esc(g.name)}</h3><p class="sub">Send this link to the class. They only type their full name and phone number, and it saves straight into this list.</p>
+    <input readonly id="shLink" value="${esc(link)}" aria-label="Sign-up link" style="width:100%">
+    <button class="btn primary" id="shWa" style="width:100%;margin-top:.7rem">Send on WhatsApp</button>
+    <div class="row" style="margin-top:.5rem"><button class="btn ghost" id="shCopy">Copy link</button><button class="btn ghost" id="shShare">Share another way</button></div>
+    <div class="row end" style="margin-top:1rem"><button class="btn ghost" id="shView">See who registered</button></div>`);
+  $('#shWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  $('#shCopy').onclick = async () => toast(await copyText(link, 'shLink') ? 'Link copied.' : 'Press and hold the link to copy it.', 'ok');
+  $('#shShare').onclick = async () => { if (navigator.share) { try { await navigator.share({ title: g.name, text: msg }); } catch (e) {} } else toast(await copyText(msg, null) ? 'Message copied.' : 'Sharing is not available here.', 'ok'); };
+  $('#shView').onclick = () => openGroup(g.id);
+}
+const fileSafe = n => String(n || 'list').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 50) || 'list';
+/* ---------- minimal PDF writer (no library; A4 table with repeating header) ---------- */
+function buildPdf({ title, subtitle, cols, rows, footer }) {
+  const W = 595, H = 842, M = 40, RH = 22, BOTTOM = 56;
+  const enc = t => String(t ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[\u0190\u0186]/g, m => m === '\u0190' ? 'E' : 'O').replace(/[\u025b\u0254]/g, m => m === '\u025b' ? 'e' : 'o').replace(/\u014a/g, 'N').replace(/\u014b/g, 'n')
+    .replace(/[^\x20-\x7e\xa0-\xff]/g, '?').replace(/([\\()])/g, '\\$1');
+  const clip = (t, w, size) => { const max = Math.max(3, Math.floor((w - 14) / (size * 0.53))); t = String(t ?? ''); return t.length > max ? t.slice(0, max - 3) + '...' : t; };
+  const txt = (x, y, s, f, size, rgb, t) => `BT /${f} ${size} Tf ${rgb} rg ${x} ${y} Td (${enc(t)}) Tj ET\n`;
+  const rect = (x, y, w, h, rgb) => `${rgb} rg ${x} ${y} ${w} ${h} re f\n`;
+  const NAVY = '0.176 0.102 0.478', INK = '0.106 0.075 0.251', GREY = '0.384 0.349 0.541', STRIPE = '0.953 0.941 0.992';
+  const pages = []; let cur, y;
+  const header = () => {
+    cur += rect(M, y - RH, W - 2 * M, RH, NAVY); let x = M;
+    cols.forEach(c => { cur += txt(x + 7, y - 15, 'F2', 'F2', 10, '1 1 1', c.h).replace('F2 F2', 'F2'); x += c.w; });
+    y -= RH;
+  };
+  const newPage = first => {
+    cur = ''; y = H - M;
+    if (first) { cur += txt(M, y - 14, 'F2', 'F2', 18, NAVY, title).replace('F2 F2', 'F2'); y -= 22; cur += txt(M, y - 12, 'F1', 'F1', 10, GREY, subtitle); y -= 28; }
+    header();
+  };
+  newPage(true);
+  rows.forEach((r, i) => {
+    if (y - RH < BOTTOM) { pages.push(cur); newPage(false); }
+    if (i % 2 === 0) cur += rect(M, y - RH, W - 2 * M, RH, STRIPE);
+    let x = M; cols.forEach(c => { cur += txt(x + 7, y - 15, 'F1', 'F1', 10.5, INK, clip(r[c.k], c.w, 10.5)); x += c.w; });
+    y -= RH;
+  });
+  if (!rows.length) cur += txt(M + 7, y - 16, 'F1', 'F1', 10.5, GREY, 'No members yet.');
+  pages.push(cur);
+  const objs = [];
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>', null,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids = [];
+  pages.forEach((c, i) => {
+    c += txt(M, 28, 'F1', 'F1', 8.5, GREY, `${footer} · Page ${i + 1} of ${pages.length}`);
+    const pid = objs.length + 1; kids.push(pid + ' 0 R');
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${pid + 1} 0 R >>`);
+    objs.push(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+  });
+  objs[1] = `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xr = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255;
+  return u;
+}
+
 let gTab = 'm';
 async function viewGroups(v) {
   await loadMeta();
@@ -1429,44 +1495,97 @@ async function groupCounts(id) {
 async function drawManual() {
   const { data, error } = await sb.from('contact_groups').select('*').order('name'); if (error) throw error;
   const counts = await Promise.all(data.map(g => groupCounts(g.id)));
-  $('#gBody').innerHTML = `<div class="row end" style="margin-bottom:.8rem"><button class="btn primary sm" id="gNew">${ic('plus')} New list</button></div>` +
-    (data.length ? `<div class="gcards">${data.map((g, i) => `<button class="card gcard" data-g="${g.id}"><b>${esc(g.name)}</b><span>${fmt(counts[i][0])} members</span><span class="ok">${fmt(counts[i][1])} eligible</span></button>`).join('')}</div>`
-      : `<div class="card empty">${ic('folder')}<h3>No lists yet</h3><p>Create lists like "Level 200 Students" or "Event Participants".</p></div>`);
+  $('#gBody').innerHTML = `<div class="row end" style="margin-bottom:.8rem"><button class="btn primary" id="gNew">${ic('plus')} New class link</button></div>` +
+    (data.length ? `<div class="gcards">${data.map((g, i) => `<div class="card gcard" data-g="${g.id}" role="button" tabindex="0"><b>${esc(g.name)}</b><span><b style="font-size:1.4rem;color:var(--accent)">${fmt(counts[i][0])}</b> registered</span><span class="ok">${fmt(counts[i][1])} can be messaged</span><small>${g.join_enabled === false ? 'Link closed' : 'Link open'}</small><button class="btn primary sm" data-sh="${g.id}" style="margin-top:.5rem">Share link</button></div>`).join('')}</div>`
+      : `<div class="card empty">${ic('folder')}<h3>No classes yet</h3><p>Tap "New class link", type the class name (for example Level 100 Procurement), and share the link with the class.</p></div>`);
   $('#gNew').onclick = () => groupForm(null);
-  $$('[data-g]').forEach(b => b.onclick = () => openGroup(b.dataset.g));
+  const byId = id => data.find(x => x.id === id);
+  $$('[data-g]').forEach(b => { b.onclick = e => { const sh = e.target.closest('[data-sh]'); if (sh) { e.stopPropagation(); return shareModal(byId(sh.dataset.sh)); } openGroup(b.dataset.g); }; b.onkeydown = e => { if (e.key === 'Enter') openGroup(b.dataset.g); }; });
 }
 function groupForm(g) {
-  modal(`<h3>${g ? 'Rename list' : 'New list'}</h3><form id="gForm" class="stack"><label>Name<input name="name" maxlength="80" value="${esc(g?.name || '')}"></label><label>Description (optional)<input name="description" maxlength="200" value="${esc(g?.description || '')}"></label>
-    <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+  modal(`<h3>${g ? 'Edit list' : 'New class link'}</h3><form id="gForm" class="stack"><label>${g ? 'Name' : 'Class name'}<input name="name" maxlength="80" ${g ? '' : 'placeholder="e.g. Level 100 Procurement"'} value="${esc(g?.name || '')}"></label>
+    <details ${g ? 'open' : ''}><summary class="link" style="cursor:pointer">More options (optional)</summary><div class="stack" style="margin-top:.6rem"><label>Description<input name="description" maxlength="200" value="${esc(g?.description || '')}"></label>
+    <div class="fgrid2"><label>Class<input name="join_class" maxlength="60" placeholder="e.g. Procurement" value="${esc(g?.join_class || '')}"></label><label>Level<input name="join_level" maxlength="20" placeholder="e.g. 100" value="${esc(g?.join_level || '')}"></label></div>
+    <p class="sub" style="margin:0;font-size:.82rem">Class and level are saved on each person who registers, so you can search them later.</p></div></details>
+    <div class="row end"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary">${g ? 'Save' : 'Create link'}</button></div></form>`);
   $('#gForm').onsubmit = async e => {
-    e.preventDefault(); const name = e.target.elements.name.value.trim(); if (!name) return toast('Give the list a name.', 'err');
-    const row = { name, description: e.target.elements.description.value.trim() || null };
+    e.preventDefault(); const name = e.target.elements.name.value.trim(); if (!name) return toast('Type the class name.', 'err');
+    const row = { name, description: e.target.elements.description.value.trim() || null, join_class: e.target.elements.join_class.value.trim() || null, join_level: e.target.elements.join_level.value.trim() || null };
     const { data, error } = await (g ? sb.from('contact_groups').update(row).eq('id', g.id).select().single() : sb.from('contact_groups').insert(row).select().single());
     if (error) return toast(error.code === '23505' ? 'A list with that name already exists.' : error.message, 'err');
-    L.audit(g ? 'group_renamed' : 'group_created', 'group', data.id, { name }); closeModal(); toast('Saved.', 'ok'); g ? openGroup(data.id) : viewGroups($('#view'));
+    L.audit(g ? 'group_renamed' : 'group_created', 'group', data.id, { name }); if (g) { toast('Saved.', 'ok'); openGroup(data.id); } else { viewGroups($('#view')); shareModal(data); }
   };
 }
 async function openGroup(id) {
   const { data: g } = await sb.from('contact_groups').select('*').eq('id', id).single();
-  const [mem, cnt] = await Promise.all([sb.from('contact_group_members').select('contact_id, contacts(id,full_name,phone_e164,consent_status)').eq('group_id', id).order('added_at', { ascending: false }).limit(50), groupCounts(id)]);
-  modal(`<h3>${esc(g.name)}</h3><p class="sub">${fmt(cnt[0])} members · ${fmt(cnt[1])} eligible${cnt[0] > 50 ? ' · showing latest 50' : ''}</p>
-    <div class="searchbox">${ic('search')}<input id="gSearch" placeholder="Search contacts to add"></div><ul class="list" id="gFound"></ul>
-    <h2 style="margin-top:.6rem">Members</h2><ul class="list" id="gMem">${mem.data?.map(m => `<li><span>${esc(m.contacts?.full_name || 'No name')} <small>${m.contacts ? localPhone(m.contacts.phone_e164) : ''}</small></span><button class="icon-btn" data-rm="${m.contact_id}" aria-label="Remove">${ic('x')}</button></li>`).join('') || '<li><span>No members yet.</span></li>'}</ul>
-    <div class="row end" style="margin-top:1rem"><button class="btn ghost" id="gDel">${ic('trash')} Delete list</button><button class="btn ghost" id="gRen">Rename</button><button class="btn primary" id="gDone">Done</button></div>`);
-  $('#gDone').onclick = () => { closeModal(); viewGroups($('#view')); };
+  const loadMem = () => sb.from('contact_group_members').select('contact_id, contacts(id,full_name,phone_e164,consent_status)').eq('group_id', id).order('added_at', { ascending: false }).limit(50);
+  const memRows = rows => (rows || []).map(m => `<li><span>${esc(m.contacts?.full_name || 'No name')} <small>${m.contacts ? localPhone(m.contacts.phone_e164) : ''}</small></span><button class="icon-btn" data-rm="${m.contact_id}" aria-label="Remove">${ic('x')}</button></li>`).join('') || '<li><span>Nobody has registered yet.</span></li>';
+  const [mem, cnt] = await Promise.all([loadMem(), groupCounts(id)]);
+  modal(`<h3>${esc(g.name)}</h3>
+    <div class="row" style="align-items:flex-end;gap:1rem;margin:.4rem 0 .8rem"><div><div class="bigcount" id="gCount">${fmt(cnt[0])}</div><span class="sub">registered</span></div><div><b id="gElig" class="ok">${fmt(cnt[1])}</b> <span class="sub">can be messaged</span></div><span class="chip ${g.join_enabled ? 'granted' : 'withdrawn'}" style="margin-left:auto">${g.join_enabled ? 'Link open' : 'Link closed'}</span></div>
+    <div class="row" style="margin-bottom:.6rem"><button class="btn primary" id="gShareBtn">Share link</button><button class="btn ghost" id="gPdf">${ic('download')} PDF</button><button class="btn ghost" id="gCsv">${ic('download')} CSV</button></div>
+    <p class="sub" style="margin:0;font-size:.8rem">The number updates by itself while this window is open${cnt[0] > 50 ? ' · showing the latest 50 below' : ''}.</p>
+    <ul class="list" id="gMem">${memRows(mem.data)}</ul>
+    <details style="margin-top:.8rem"><summary class="link" style="cursor:pointer">Manage this list</summary>
+      <div class="stack" style="margin-top:.6rem"><div class="searchbox">${ic('search')}<input id="gSearch" placeholder="Add someone from your contacts"></div><ul class="list" id="gFound"></ul>
+      <div class="row"><button class="btn ghost sm" id="gTog">${g.join_enabled ? 'Close link' : 'Reopen link'}</button><button class="btn ghost sm" id="gReset">Make a new link</button><button class="btn ghost sm" id="gRen">Edit name</button><button class="btn ghost sm" id="gDel">${ic('trash')} Delete list</button></div></div></details>
+    <div class="row end" style="margin-top:1rem"><button class="btn primary" id="gDone">Done</button></div>`);
+  const poll = setInterval(async () => {
+    const c = document.getElementById('gCount'); if (!c || !$('#formDlg').open) return clearInterval(poll);
+    try { const [m, n] = await Promise.all([loadMem(), groupCounts(id)]); if (!document.getElementById('gCount')) return; c.textContent = fmt(n[0]); $('#gElig').textContent = fmt(n[1]); if (m.data) $('#gMem').innerHTML = memRows(m.data); } catch (e) { /* try again next time */ }
+  }, 5000);
+  $('#gDone').onclick = () => { clearInterval(poll); closeModal(); viewGroups($('#view')); };
   $('#gRen').onclick = () => groupForm(g);
+  $('#gShareBtn').onclick = () => shareModal(g);
+  $('#gTog').onclick = async () => {
+    const open = !g.join_enabled;
+    if (!open && !await confirmDialog('Close the link?', 'Nobody can register through it until you reopen it.', 'Close link')) return;
+    const { error } = await sb.from('contact_groups').update({ join_enabled: open }).eq('id', id); if (error) return toast(error.message, 'err');
+    L.audit(open ? 'group_link_opened' : 'group_link_closed', 'group', id, { name: g.name }); toast(open ? 'Link reopened.' : 'Link closed.', 'ok'); openGroup(id);
+  };
+  $('#gReset').onclick = async () => {
+    if (!await confirmDialog('Make a new link?', 'The old link stops working straight away. Only do this if the link went to the wrong people.', 'Make new link')) return;
+    const r = crypto.getRandomValues(new Uint8Array(3)); const suf = [...r].map(x => x.toString(36)).join('').slice(0, 4).padEnd(4, 'x');
+    const base = String(g.join_slug || '').replace(/-[a-z0-9]{4}$/, '') || 'list';
+    const { error } = await sb.from('contact_groups').update({ join_slug: `${base}-${suf}`, join_token: [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), join_enabled: true }).eq('id', id); if (error) return toast(error.message, 'err');
+    L.audit('group_link_reset', 'group', id, { name: g.name }); toast('New link ready.', 'ok'); const { data: g2 } = await sb.from('contact_groups').select('*').eq('id', id).single(); shareModal(g2);
+  };
   $('#gDel').onclick = async () => {
     if (!await confirmDialog('Delete list?', 'Contacts stay in your database; only the list is removed.', 'Delete')) return;
-    await sb.from('contact_groups').delete().eq('id', id); L.audit('group_deleted', 'group', id, { name: g.name }); closeModal(); viewGroups($('#view'));
+    clearInterval(poll); await sb.from('contact_groups').delete().eq('id', id); L.audit('group_deleted', 'group', id, { name: g.name }); closeModal(); viewGroups($('#view'));
   };
-  $('#gMem').onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b) return; await sb.from('contact_group_members').delete().eq('group_id', id).eq('contact_id', b.dataset.rm); L.audit('group_member_removed', 'group', id, { contact: b.dataset.rm }); openGroup(id); };
+  $('#gMem').onclick = async e => { const b = e.target.closest('[data-rm]'); if (!b) return; await sb.from('contact_group_members').delete().eq('group_id', id).eq('contact_id', b.dataset.rm); L.audit('group_member_removed', 'group', id, { contact: b.dataset.rm }); clearInterval(poll); openGroup(id); };
   $('#gSearch').oninput = debounce(async e => {
     const s = safeQ(e.target.value); if (s.length < 2) { $('#gFound').innerHTML = ''; return; }
     const dg = s.replace(/\D/g, '').replace(/^0+/, '');
-    const { data } = await sb.from('contacts').select('id,full_name,phone_e164').or(`full_name.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(8);
+    const { data } = await sb.from('contacts').select('id,full_name,phone_e164').or(`full_name.ilike.%${s}%,class.ilike.%${s}%,level.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(8);
     $('#gFound').innerHTML = (data || []).map(c => `<li><span>${esc(c.full_name || 'No name')} <small>${localPhone(c.phone_e164)}</small></span><button class="btn ghost sm" data-add="${c.id}">Add</button></li>`).join('') || '<li><span>No matches.</span></li>';
   }, 300);
-  $('#gFound').onclick = async e => { const b = e.target.closest('[data-add]'); if (!b) return; const { error } = await sb.from('contact_group_members').upsert({ group_id: id, contact_id: b.dataset.add }, { onConflict: 'group_id,contact_id', ignoreDuplicates: true }); if (error) return toast(error.message, 'err'); L.audit('group_member_added', 'group', id, { contact: b.dataset.add }); openGroup(id); };
+  $('#gFound').onclick = async e => { const b = e.target.closest('[data-add]'); if (!b) return; const { error } = await sb.from('contact_group_members').upsert({ group_id: id, contact_id: b.dataset.add }, { onConflict: 'group_id,contact_id', ignoreDuplicates: true }); if (error) return toast(error.message, 'err'); L.audit('group_member_added', 'group', id, { contact: b.dataset.add }); clearInterval(poll); openGroup(id); };
+  const allMembers = async () => {
+    const out = [];
+    for (let p = 0; ; p++) {
+      const { data, error } = await sb.from('contact_group_members').select('contact_id, contacts(full_name,phone_e164,class,level)').eq('group_id', id).order('contact_id').range(p * 1000, p * 1000 + 999);
+      if (error) throw error; out.push(...data.filter(x => x.contacts).map(x => x.contacts)); if (data.length < 1000) break;
+    }
+    return out.sort((a, b) => String(a.full_name || '').localeCompare(String(b.full_name || ''), 'en', { sensitivity: 'base' }));
+  };
+  $('#gCsv').onclick = async () => {
+    try { const m = await allMembers(); if (!m.length) return toast('Nobody has registered yet.', 'err');
+      download(`${fileSafe(g.name)}-${today()}.csv`, 'Full name,Phone,Class,Level\n' + m.map(c => [c.full_name, localPhone(c.phone_e164), c.class, c.level].map(csvCell).join(',')).join('\n'));
+      L.audit('group_exported', 'group', id, { format: 'csv', rows: m.length });
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#gPdf').onclick = async () => {
+    try { const m = await allMembers(); if (!m.length) return toast('Nobody has registered yet.', 'err');
+      const hasCl = m.some(c => c.class || c.level);
+      const rows = m.map((c, i) => ({ n: i + 1, name: c.full_name || 'No name', phone: localPhone(c.phone_e164).replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3'), cl: [c.class, c.level].filter(Boolean).join(' · ') }));
+      const cols = hasCl ? [{ h: 'No.', w: 40, k: 'n' }, { h: 'Full name', w: 250, k: 'name' }, { h: 'Phone number', w: 120, k: 'phone' }, { h: 'Class / Level', w: 105, k: 'cl' }] : [{ h: 'No.', w: 46, k: 'n' }, { h: 'Full name', w: 300, k: 'name' }, { h: 'Phone number', w: 169, k: 'phone' }];
+      const bytes = buildPdf({ title: g.name, subtitle: `${fmt(m.length)} ${m.length === 1 ? 'person' : 'people'} · Exported ${today()}`, cols, rows, footer: 'LOLA' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = `${fileSafe(g.name)}-${today()}.pdf`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      L.audit('group_exported', 'group', id, { format: 'pdf', rows: m.length });
+    } catch (e) { toast(e.message, 'err'); }
+  };
 }
 
 async function drawSmart() {
@@ -1726,21 +1845,37 @@ async function viewComposer(v) {
     $('#tpF').onsubmit = async e => { e.preventDefault(); const n = e.target.elements.n.value.trim(); if (!n) return; const { error } = await sb.from('message_templates').insert({ name: n, body: cmp.body }); if (error) return toast(error.message, 'err'); L.audit('template_created', 'template', null, { name: n }); closeModal(); toast('Template saved.', 'ok'); viewComposer(v); };
   };
   $('#cPick').onclick = () => {
-    modal(`<h3>Choose recipients</h3><p class="sub">Only consented, not-opted-out contacts will receive messages.</p>
-      <h2>Manual lists</h2><div class="stack" style="margin:.5rem 0">${(grps || []).map(g => `<label class="check"><input type="checkbox" data-g="${g.id}" ${cmp.sel.groups.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('') || '<span class="sub">No lists yet.</span>'}</div>
-      <h2>Smart segments</h2><div class="stack" style="margin:.5rem 0">${(segs || []).map(s => `<label class="check"><input type="checkbox" data-s="${s.id}" ${cmp.sel.segments.includes(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="sub">No segments yet.</span>'}</div>
-      <h2>Individual contacts</h2><div class="searchbox" style="margin:.5rem 0">${ic('search')}<input id="pcQ" placeholder="Search by name or phone"></div><ul class="list sres" id="pcR"></ul>
+    const elig = {};
+    const rr = debounce(() => { chips(); saveLocal(); refreshRecipients(); }, 450);
+    const total = () => { const sel = cmp.sel.groups; const n = sel.reduce((a, id) => a + (elig[id] || 0), 0); const t = $('#pcTotal'); if (t) t.textContent = sel.length ? `${sel.length} list${sel.length === 1 ? '' : 's'} chosen · about ${fmt(n)} people will receive it` : 'Tap a list to choose it.'; };
+    modal(`<h3>Choose who gets this message</h3><p class="sub">Tap a class list to add it. Tap again to remove it.</p>
+      <div class="searchbox" style="margin:.5rem 0">${ic('search')}<input id="pcFilter" placeholder="Search your class lists"></div>
+      <div class="stack" id="pcLists">${(grps || []).map(g => { const on = cmp.sel.groups.includes(g.id); return `<button type="button" class="pcrow ${on ? 'on' : ''}" data-g="${g.id}" data-name="${esc(g.name.toLowerCase())}"><span class="pcname">${esc(g.name)}</span><span class="pccnt" data-cnt="${g.id}"></span><span class="pctick">${on ? '✓' : ''}</span></button>`; }).join('') || '<span class="sub">No class lists yet. Create one in Contact Groups.</span>'}</div>
+      <p class="sub" id="pcTotal" style="margin:.7rem 0 0"></p>
+      <details style="margin-top:.8rem"><summary class="link" style="cursor:pointer">More ways to choose (segments, single people)</summary>
+        <h2 style="margin-top:.6rem">Smart segments</h2><div class="stack" style="margin:.5rem 0">${(segs || []).map(s => `<label class="check"><input type="checkbox" data-s="${s.id}" ${cmp.sel.segments.includes(s.id) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('') || '<span class="sub">No segments yet.</span>'}</div>
+        <h2>Individual contacts</h2><div class="searchbox" style="margin:.5rem 0">${ic('search')}<input id="pcQ" placeholder="Search by name, phone, class or level"></div><ul class="list sres" id="pcR"></ul></details>
       <div class="row end" style="margin-top:1rem"><button class="btn primary" id="pcDone">Done</button></div>`);
+    $('#pcFilter').oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('.pcrow').forEach(l => { l.style.display = !q || q.split(/\s+/).every(w => l.dataset.name.includes(w)) ? '' : 'none'; }); };
+    $('#pcLists').onclick = e => {
+      const b = e.target.closest('.pcrow'); if (!b) return; const id = b.dataset.g; const on = !cmp.sel.groups.includes(id);
+      cmp.sel.groups = on ? [...cmp.sel.groups, id] : cmp.sel.groups.filter(x => x !== id);
+      if (on) cmp.names.g[id] = (grps.find(g => g.id === id) || {}).name || '';
+      b.classList.toggle('on', on); b.querySelector('.pctick').textContent = on ? '✓' : ''; total(); rr();
+    };
+    $$('[data-s]').forEach(c => c.onchange = () => { cmp.sel.segments = $$('[data-s]:checked').map(x => x.dataset.s); rr(); });
+    (grps || []).forEach(async g => {
+      const { count } = await sb.from('contact_group_members').select('contact_id, contacts!inner(id)', { count: 'exact', head: true }).eq('group_id', g.id).eq('contacts.consent_status', 'granted').eq('contacts.opted_out', false);
+      elig[g.id] = count || 0; const el = $(`[data-cnt="${g.id}"]`); if (el && count !== null) el.textContent = `${fmt(count)} people`; total();
+    });
+    total();
     $('#pcQ').oninput = debounce(async e => {
       const s = safeQ(e.target.value); if (s.length < 2) { $('#pcR').innerHTML = ''; return; } const dg = s.replace(/\D/g, '').replace(/^0+/, '');
-      const { data } = await sb.from('contacts').select('id,full_name,phone_e164,consent_status,opted_out').or(`full_name.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(10);
+      const { data } = await sb.from('contacts').select('id,full_name,phone_e164,consent_status,opted_out').or(`full_name.ilike.%${s}%,class.ilike.%${s}%,level.ilike.%${s}%` + (dg.length >= 3 ? `,phone_e164.ilike.%${dg}%` : '')).limit(10);
       $('#pcR').innerHTML = (data || []).map(c => `<li><span>${esc(c.full_name || 'No name')} <small>${localPhone(c.phone_e164)}${c.consent_status !== 'granted' || c.opted_out ? ' · not eligible' : ''}</small></span><button class="btn ghost sm" data-c="${c.id}" data-n="${esc(c.full_name || localPhone(c.phone_e164))}">${cmp.sel.contacts.includes(c.id) ? 'Added' : 'Add'}</button></li>`).join('') || '<li><span>No matches.</span></li>';
     }, 300);
-    $('#pcR').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; if (!cmp.sel.contacts.includes(b.dataset.c)) { cmp.sel.contacts.push(b.dataset.c); cmp.names.c[b.dataset.c] = b.dataset.n; } b.textContent = 'Added'; };
-    $('#pcDone').onclick = () => {
-      cmp.sel.groups = $$('[data-g]:checked').map(x => x.dataset.g); cmp.sel.segments = $$('[data-s]:checked').map(x => x.dataset.s);
-      closeModal(); chips(); saveLocal(); refreshRecipients();
-    };
+    $('#pcR').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; if (!cmp.sel.contacts.includes(b.dataset.c)) { cmp.sel.contacts.push(b.dataset.c); cmp.names.c[b.dataset.c] = b.dataset.n; } b.textContent = 'Added'; rr(); };
+    $('#pcDone').onclick = () => { closeModal(); chips(); saveLocal(); refreshRecipients(); };
   };
 
   /* ----- persistence ----- */
@@ -2199,7 +2334,7 @@ async function viewSettings(v) {
     <div class="card stack"><h2>Record opt-outs</h2><p class="sub" style="margin:0">Paste phone numbers of people who asked to stop. They are excluded from every future campaign immediately.</p><textarea id="ooT" style="min-height:90px" placeholder="0244123456&#10;0551234567"></textarea><button class="btn ghost" id="ooGo">Opt these numbers out</button></div>
     <div class="card stack"><h2>Backup and export</h2><p class="sub" style="margin:0">Export regularly. Keep copies somewhere private.</p><div class="row"><button class="btn ghost sm" id="bkC">Contacts (CSV)</button><button class="btn ghost sm" id="bkAll">Everything (JSON)</button><button class="btn primary sm" id="bkCloud">Save to cloud</button></div><ul class="list" id="bkList"></ul></div>
     <div class="card stack"><h2>Install app</h2><p class="sub" style="margin:0">Android/Chrome: use the button. iPhone: Share, then "Add to Home Screen".</p><button class="btn ghost" id="inst">Install LOLA</button></div>
-    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><p class="sub" style="margin:0">App version <b>2.3</b> (full connection check). If you do not see 2.3 here, the old version is still loaded.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
+    <div class="card stack"><h2>Help and setup guide</h2><p class="sub" style="margin:0">Step-by-step setup, health checks and troubleshooting.</p><p class="sub" style="margin:0">App version <b>2.4</b> (class sign-up links, PDF lists). If you do not see 2.4 here, the old version is still loaded.</p><a class="btn ghost" href="setup.html" target="_blank" rel="noopener">Open setup guide</a></div></div></div>`;
   L.eyes(v);
   L.api('api_key_status').then(r => { $('#akStat').textContent = r.configured ? 'Saved (ends …' + r.last4 + ', ' + r.length + ' characters)' : 'Not saved yet'; }).catch(() => { $('#akStat').textContent = 'Cannot check: is lola-api deployed?'; });
   $('#akF').onsubmit = async e => { e.preventDefault(); const k = e.target.elements.k.value.trim(); if (k.length < 10) return toast('Paste the full key.', 'err'); try { const r = await L.api('set_api_key', { key: k }); e.target.reset(); $('#akStat').textContent = 'Saved (ends …' + r.last4 + ', ' + r.length + ' characters)'; $('#akOut').innerHTML = r.verified ? (Number(r.balance) >= 1e6 ? `<div class="warn"><b>Arkesel accepted this key, but the balance is ${esc(r.balance)}.</b> That is far too large for a normal account, so this key probably belongs to a different or test account. Your real SMS Balance is shown at the top of your Arkesel dashboard. Generate a key on that account, tap Update, Copy, and paste it here.</div>` : `<div class="good"><b>Arkesel accepted this key.</b> Your SMS balance is <b>${esc(r.balance)}</b>${r.account ? ` (account: ${esc(r.account)})` : ''}.<br><b>Check it:</b> this number must match the <b>SMS Balance</b> at the top of your Arkesel dashboard. If it does not, this key is from a different account. Next: Ask Arkesel if my Sender ID is approved, then send a test.</div>`) : `<div class="bad"><b>Saved, but Arkesel did not accept this key.</b><br>${esc(r.problem || '')}<br><br>In Arkesel open <b>API</b>, tap <b>Generate new key</b>, tap <b>Update</b> to save it, then tap <b>Copy</b> and paste it here again.</div>`; toast(r.verified ? 'Key accepted by Arkesel.' : 'Key saved, but Arkesel did not accept it.', r.verified ? 'ok' : 'err'); } catch (er) { toast(er.message, 'err'); } };

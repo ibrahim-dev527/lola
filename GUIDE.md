@@ -1,16 +1,19 @@
-# LOLA: Quick Guide
+# LOLA: Quick Guide (v2.4)
 
 **Full step-by-step setup, live checks and documentation: open `setup.html`** (https://lola-dun.vercel.app/setup.html). This file is the short version.
 
 ## Files
 ```
+join.html                    the public sign-up page the course rep sees (name + phone only)
 index.html                   the whole app (CSS + JavaScript inside; Supabase address + publishable key at the top)
 setup.html                   setup wizard, live health checks, documentation
 manifest.webmanifest, sw.js  install-as-app + offline helper (must be separate files)
 logo-96.png, favicon-32.png, apple-touch-icon.png, icon-*.png, og-image.png   your logo and share image
-vercel.json, .gitignore      security headers; keeps keys.private.txt out of GitHub
+vercel.json, .gitignore      security headers + class-link address; keeps keys.private.txt out of GitHub
+api/join.js                  puts the class name in the WhatsApp link preview (upload the api folder)
 keys.private.example.txt     notes template for your private values (copy to keys.private.txt; never upload)
 supabase/LOLA_SETUP.sql      ONE SQL file for a brand-new project (deletes nothing; stops if already installed)
+supabase/LOLA_GROUP_LINKS.sql  v2.4 update for an already-installed project (class sign-up links)
 supabase/functions/lola-api/index.ts   the secure backend (one function)
 ```
 
@@ -28,3 +31,14 @@ Supabase URL + publishable key: top of `index.html` (public by design). Arkesel 
 
 ## Honest limits
 Tested here: the SQL on a real local Postgres (including permissions), the SMS counting and status mapping, and all app screens with simulated data. Not tested against your live Supabase and Arkesel accounts. Arkesel's delivery-status lookup address is the one item not confirmed from public docs: setup.html step 7e explains how to confirm it with one test.
+
+## Update to v2.4: class sign-up links (do these 3 things in this order)
+1. Supabase > SQL Editor > New query > paste all of `supabase/LOLA_GROUP_LINKS.sql` > Run. (Safe to run twice; deletes nothing.)
+2. Supabase > Edge Functions > `lola-api` > replace the code with the new `index.ts` > Deploy (Verify JWT stays OFF).
+3. Upload EVERYTHING in this zip to GitHub, same names (Vercel redeploys): all pages, `api` folder, `supabase` folder, images. Open `setup.html` > UPDATE v2.4 > Check the update. Open LOLA > Settings: it should say version 2.4.
+
+How to use it
+- Contact Groups > New class link > type the class name (e.g. Level 100 Procurement) > Create link. The share screen opens: tap Send on WhatsApp.
+- The link looks like `lola-dun.vercel.app/join/level-100-procurement-k7x2`. The class sees only a blank form: full name and phone number. The same number cannot be registered twice in one class.
+- Open the class in Contact Groups to watch the number of registered people go up live. Download PDF / CSV gives the full class list.
+- Sending: Composer > Choose recipients > tap the class list. Tap again to remove it.

@@ -405,6 +405,71 @@ async function scheduler() {
   return { ok: true, processed: out.length };
 }
 
+
+// ===================== PUBLIC GROUP REGISTRATION LINKS =====================
+// Used by join.html (no login). The long secret code in the link is the only key; it can be switched off or reset in LOLA.
+// Strangers can ONLY (a) read the list's name and (b) add a name + phone number to that one list. Nothing else is exposed.
+const JOIN_TOKEN = /^[a-z0-9][a-z0-9-]{2,79}$/; // the class link name (or an older 32-character code)
+const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]{1,78}$/u;
+const tokenHits = new Map<string, number[]>();
+function clientIp(req: Request) { return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown"; }
+async function joinPublic(req: Request, action: string, body: any) {
+  const ip = clientIp(req);
+  try { rateLimit("join:" + ip, action === "join_submit" ? 120 : 240); }
+  catch { return json({ error: "Too many tries from this device. Wait a minute and try again." }, 429); }
+  const token = String(body.token ?? "").trim().toLowerCase();
+  if (!JOIN_TOKEN.test(token)) return json({ error: "This link is not valid. Ask the person who sent it for a new one." }, 404);
+  const { data: g } = await db.from("contact_groups").select("id,name,description,join_enabled,join_class,join_level").or(`join_slug.eq.${token},join_token.eq.${token}`).maybeSingle();
+  if (!g) return json({ error: "This link is not valid. Ask the person who sent it for a new one." }, 404);
+  if (!g.join_enabled) return json({ error: "Registration for this list is closed.", closed: true, name: g.name }, 410);
+  if (action === "join_info") return json({ name: g.name, description: g.description ?? "" });
+
+  // ---- join_submit ----
+  if (String(body.website ?? "") !== "") return json({ ok: true, name: "Saved", phone: "" }); // honeypot: bots fill hidden fields
+  const name = String(body.name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!NAME_OK.test(name)) return json({ error: "Enter the full name using letters only." }, 400);
+  const e164 = normGh(String(body.phone ?? ""));
+  if (!e164) return json({ error: "Enter a valid Ghana mobile number, like 0244123456." }, 400);
+  const now = Date.now(); const th = (tokenHits.get(token) ?? []).filter((t) => now - t < 3600000);
+  if (th.length >= 800) return json({ error: "This link is receiving too many entries right now. Try again later." }, 429);
+  th.push(now); tokenHits.set(token, th);
+
+  const parts = name.split(" "); const first = parts[0], last = parts.slice(1).join(" ") || null;
+  const stamp = new Date().toISOString();
+  const consentNote = `Registered through the "${g.name}" link`;
+  let contactId: string | null = null;
+  const { data: found } = await db.from("contacts").select("id,full_name,class,level,consent_status,opted_out").eq("phone_e164", e164).maybeSingle();
+  if (found) {
+    // Same number twice in the same class is refused (nothing is changed).
+    const { data: already } = await db.from("contact_group_members").select("contact_id").eq("group_id", g.id).eq("contact_id", found.id).maybeSingle();
+    if (already) return json({ error: "This number is already registered for this class.", duplicate: true }, 409);
+    contactId = found.id;
+    const patch: Record<string, unknown> = {};
+    if (!found.full_name) { patch.full_name = name; patch.first_name = first; patch.last_name = last; }
+    if (!found.class && g.join_class) patch.class = g.join_class;
+    if (!found.level && g.join_level) patch.level = g.join_level;
+    if (!found.opted_out && found.consent_status !== "granted") { patch.consent_status = "granted"; patch.consent_date = stamp; patch.consent_note = consentNote; }
+    if (Object.keys(patch).length) await db.from("contacts").update(patch).eq("id", found.id);
+  } else {
+    const { data: ins, error } = await db.from("contacts").insert({
+      full_name: name, first_name: first, last_name: last, phone_raw: String(body.phone).slice(0, 30), phone_e164: e164,
+      class: g.join_class || null, level: g.join_level || null, source: `Group link: ${g.name}`.slice(0, 120), tags: [], custom_fields: {},
+      consent_status: "granted", consent_date: stamp, consent_note: consentNote,
+    }).select("id").single();
+    if (error) {
+      if (error.code === "23505") { const { data: again } = await db.from("contacts").select("id").eq("phone_e164", e164).maybeSingle(); contactId = again?.id ?? null; }
+      if (!contactId) return json({ error: "Could not save right now. Please try again." }, 500);
+    } else contactId = ins.id;
+  }
+  const { error: mErr } = await db.from("contact_group_members").insert({ group_id: g.id, contact_id: contactId });
+  if (mErr) {
+    if (mErr.code === "23505") return json({ error: "This number is already registered for this class.", duplicate: true }, 409);
+    return json({ error: "Could not save right now. Please try again." }, 500);
+  }
+  await audit("group_link_join", "group", g.id, { phone_last4: e164.slice(-4) });
+  return json({ ok: true, name, phone: "0" + e164.slice(3) });
+}
+
 // ===================== ROUTER =====================
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -418,6 +483,7 @@ Deno.serve(async (req) => {
       if (!CRON_SECRET || !safeEq(req.headers.get("x-cron-secret") ?? "", CRON_SECRET)) return json({ error: "Forbidden" }, 403);
       return json(await scheduler());
     }
+    if (action === "join_info" || action === "join_submit") return await joinPublic(req, action, body);
     const user = await requireAdmin(req); rateLimit(user.id);
     switch (action) {
       case "balance": return json(await refreshBalance());

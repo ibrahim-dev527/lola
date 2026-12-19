@@ -49,7 +49,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="brand"><img src="logo-96.png" alt="LOLA"><div><h1>LOLA Setup and Documentation</h1><p>Follow the steps in order. Each step has a live check so you know it worked.</p></div></div>
+<header><div class="wrap"><div class="brand"><img src="logo-96.png" alt="LOLA"><div><h1>LOLA Setup and Documentation <small style="font-size:.6em;opacity:.8">v2.4</small></h1><p>Follow the steps in order. Each step has a live check so you know it worked.</p></div></div>
 <div class="prog"><i id="pbar"></i></div><div class="pt" id="ptxt">0 of 9 steps done</div></div></header>
 
 <main class="wrap">
@@ -80,6 +80,8 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <p>LOLA lets you send or schedule at <b>any hour, any day</b>; it never blocks you. It only shows a yellow reminder outside 8:00 to 19:00 and on Sundays, because Ghana's NCA guidance (as Arkesel quotes it) says promotional SMS should go in those hours. That is advice: late-night messages still go through, but people may be annoyed. Once you tap send, <b>LOLA keeps sending even if you close the app</b>: the server continues every minute (this needs the scheduler from the SQL; see the notice at the end of step 2). Messages are held by the phone networks until a switched-off phone comes back on.</p>
 <h3>Part E. Check it worked</h3>
 <p>On the campaign page you will see <b>Submitted</b> first, then <b>Delivered</b> after a few minutes (Arkesel sends reports about every ten minutes).</p>
+<h3>Part G. Class sign-up links (new in 2.4)</h3>
+<p>Contact Groups, <b>New class link</b>, type the class name, send the link on WhatsApp. Students type only their full name and phone number. Full steps are in the <b>UPDATE v2.4</b> section just below.</p>
 <h3>Part F. If a message says Failed</h3>
 <p><b>Do this first, before a real campaign:</b> in Settings tap <b>Ask Arkesel if my Sender ID is approved</b>, then <b>Practice send</b> (free), then <b>Send real test</b> to your own number, and read each answer. If it says the Sender ID is not registered, fix that in Arkesel first (see Troubleshooting).</p>
 <p>Open the campaign. Tap the purple <b>Retry failed</b> button to send all the failed ones again, or tap <b>Retry this message</b> under a single message. LOLA tries each message up to 5 times. It skips messages Arkesel marked <b>PROHIBITED</b> (retrying those does not help; ask Arkesel support). Each failed message shows a short hint:</p>
@@ -89,6 +91,21 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <tr><td>Top up your Arkesel balance</td><td>Recharge, then Retry.</td></tr>
 <tr><td>Not a valid number / No name</td><td>Fix the contact, then add it to a new campaign.</td></tr></table>
 <p>A message that Arkesel never accepted cannot arrive twice, so retrying is safe. If LOLA cannot tell whether a message was accepted (a timeout), it shows <b>Unconfirmed</b> instead and never resends by itself: check first, then choose.</p>
+</div></details>
+
+<details id="su"><summary><span class="n">&#8593;</span>UPDATE v2.4: class sign-up links (do this if LOLA is already installed)<span class="st"></span></summary><div class="body">
+<p>This adds: a sign-up link for each class (named after the class), a blank page where students type their full name and phone number, a live count of who registered, no double entry, tap-a-class when sending, and PDF lists. Do the three parts in order.</p>
+<h3>Part 1. Update the database</h3>
+<div class="row"><button class="btn" id="bu1">Copy update SQL</button><button class="btn ghost" id="bu1p">Show SQL</button></div><div id="u1msg"></div><textarea id="u1box" readonly hidden></textarea>
+<ol><li><a href="#" data-sb="sql/new" target="_blank" rel="noopener">Open the Supabase SQL Editor</a>, paste, press <b>Run</b>. It deletes nothing and is safe to run twice. You should see <code>Group links installed</code>.</li></ol>
+<h3>Part 2. Update the backend function</h3>
+<div class="row"><button class="btn" id="bu2">Copy new function code</button></div><div id="u2msg"></div>
+<ol><li><a href="#" data-sb="functions" target="_blank" rel="noopener">Open Edge Functions</a>, open <code>lola-api</code>, delete the old code, paste the new code, press <b>Deploy</b>. Keep <b>Verify JWT</b> OFF.</li></ol>
+<h3>Part 3. Upload the new app files to GitHub</h3>
+<p>Upload everything from the new zip, same names so files are replaced: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>vercel.json</code>, <code>manifest.webmanifest</code>, <code>GUIDE.md</code>, <code>.gitignore</code>, all the <code>.png</code> files, the <b><code>api</code> folder</b> (it holds <code>join.js</code>) and the <b><code>supabase</code> folder</b>. Commit. Vercel redeploys in about a minute. Then close and reopen LOLA once.</p>
+<div class="row"><button class="btn" id="bu3">Check the update</button></div><ul class="res" id="ru3"></ul>
+<h3>How to use it</h3>
+<ol><li>In LOLA open <b>Contact Groups</b>, tap <b>New class link</b>, type the class name (for example Level 100 Procurement) and tap <b>Create link</b>.</li><li>Tap <b>Send on WhatsApp</b> (or Copy link) and send it to the class or the course rep.</li><li>They see a blank form with the class name, full name and phone number. The same number cannot be added twice to one class.</li><li>Open the class in Contact Groups to watch the number of registered people go up. Use PDF or CSV for the full list.</li><li>To send: Composer, <b>Choose recipients</b>, tap the class list.</li><li>When registration is over, open the class, <b>Manage this list</b>, <b>Close link</b>.</li></ol>
 </div></details>
 
 <details open id="s0"><summary><span class="n">0</span>Read me first: the big picture<span class="st"></span></summary><div class="body">
@@ -160,7 +177,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <details id="s5"><summary><span class="n">5</span>Put the app online (GitHub then Vercel)<span class="st"></span></summary><div class="body">
 <p>Your app address is <b>https://lola-dun.vercel.app</b>. Your project address and publishable key are already inside <code>index.html</code> (top of the script: <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
 <h3>Updating the app</h3>
-<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>In your private GitHub repository choose <b>Add file, Upload files</b> and upload <b>every file in the main folder</b>: <code>index.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, <code>.gitignore</code>, <code>GUIDE.md</code> and all the <code>.png</code> files (including <code>og-image.png</code>). Then upload the <code>supabase</code> folder (SQL and function code, no secrets). Choose the same names so files are replaced.</li><li>Press <b>Commit changes</b>. Vercel redeploys by itself in about a minute.</li></ol>
+<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>In your private GitHub repository choose <b>Add file, Upload files</b> and upload <b>every file in the main folder</b>: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, <code>.gitignore</code>, <code>GUIDE.md</code> and all the <code>.png</code> files (including <code>og-image.png</code>). Also upload the <code>api</code> folder (it holds <code>join.js</code>). Then upload the <code>supabase</code> folder (SQL and function code, no secrets). Choose the same names so files are replaced.</li><li>Press <b>Commit changes</b>. Vercel redeploys by itself in about a minute.</li></ol>
 <div class="note">If you installed LOLA on your phone earlier, close and reopen it once to load the new version. You can delete <code>setup.html</code> from GitHub when everything works; it holds no secrets, so keeping it is also safe.</div>
 <div class="step-ck"><input type="checkbox" data-step="5" id="c5"><label for="c5" style="margin:0;color:inherit">Done: lola-dun.vercel.app shows the new sign-in page</label></div></div></details>
 
@@ -404,6 +421,28 @@ $('#b4').onclick = async () => {
   if (r.json && typeof r.json.error === 'string') return show(ul, [{ s: 'ok', t: 'Function is deployed and running' }, { s: 'ok', t: 'Verify JWT is off (it answered with its own login check)', d: 'It replied: ' + r.json.error }]);
   if (r.json && /jwt|authorization/i.test(r.json.message || '')) return show(ul, [{ s: 'ok', t: 'Function exists' }, { s: 'bad', t: 'Verify JWT is still ON', d: 'Open the function settings and turn "Verify JWT" off, then save and re-check.' }]);
   show(ul, [{ s: 'warn', t: 'Unexpected answer (' + r.status + ')', d: (r.text || '').slice(0, 200) }]);
+};
+
+
+/* ---- update v2.4 ---- */
+let updSql = null;
+async function updSqlText(m) { if (!updSql) updSql = await getText('supabase/LOLA_GROUP_LINKS.sql', m); return updSql; }
+$('#bu1').onclick = async () => { const m = $('#u1msg'), t = await updSqlText(m); if (t) copy(t, m, `Copied (${t.split('\n').length} lines). Paste it into the Supabase SQL Editor and press Run.`); };
+$('#bu1p').onclick = async () => { const m = $('#u1msg'), t = await updSqlText(m); if (!t) return; const b = $('#u1box'); b.value = t; b.hidden = !b.hidden; };
+$('#bu2').onclick = async () => { const m = $('#u2msg'); const t = await getText('supabase/functions/lola-api/index.ts', m); if (t) copy(t, m, `Copied (${t.split('\n').length} lines). Paste it into the lola-api function editor and Deploy.`); };
+$('#bu3').onclick = async () => {
+  const ul = $('#ru3'); show(ul, [{ s: 'wait', t: 'Checking…' }]); const out = [];
+  const d = await call('/rest/v1/contact_groups?select=join_slug&limit=1');
+  if (d.status === 0) out.push({ s: 'bad', t: 'Cannot reach your project', d: d.error });
+  else if (d.json?.code === '42703' || d.json?.code === 'PGRST204') out.push({ s: 'bad', t: 'Database not updated yet', d: 'Run the update SQL (Part 1).' });
+  else out.push({ s: 'ok', t: 'Database has the class-link columns' });
+  const f = await call('/functions/v1/lola-api', { method: 'POST', body: JSON.stringify({ action: 'join_info', token: 'setup-check-zz' }) });
+  if (f.status === 404 && /link is not valid/i.test(f.json?.error || '')) out.push({ s: 'ok', t: 'New backend function is deployed' });
+  else if (f.status === 0) out.push({ s: 'bad', t: 'Cannot reach the function', d: f.error });
+  else out.push({ s: 'bad', t: 'Backend function is still the old version', d: 'Paste the new code and Deploy (Part 2). Keep Verify JWT off.' });
+  try { const j = await fetch('join.html', { cache: 'no-store' }); out.push(j.ok ? { s: 'ok', t: 'join.html is online' } : { s: 'bad', t: 'join.html is missing', d: 'Upload join.html to GitHub (Part 3).' }); } catch (e) { out.push({ s: 'bad', t: 'Cannot load join.html' }); }
+  try { const a = await fetch('api/join?slug=setup-check-zz', { cache: 'no-store' }); out.push(a.ok ? { s: 'ok', t: 'Link preview function (api/join.js) is online' } : { s: 'warn', t: 'api/join.js is not working yet', d: 'Upload the api folder and vercel.json. Links still work without it, but WhatsApp will not show the class name in the preview.' }); } catch (e) { out.push({ s: 'warn', t: 'Could not check api/join.js' }); }
+  show(ul, out);
 };
 
 /* ---- step 8: full test ---- */

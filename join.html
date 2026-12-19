@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d1a7a">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Join your class list</title>
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#f6f3fd;--surface:#fff;--muted:#efebfb;--line:#e3dcf6;--text:#1b1340;--text2:#62598a;--accent:#5b3fd6;--btn:#3a1fa6;--gold:#f2a900;--ok:#0f9d6b;--okbg:#e3f6ee;--bad:#c93a3a;--badbg:#fdecec;--shadow:0 1px 2px rgba(45,26,122,.07),0 10px 30px rgba(45,26,122,.12);color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0a22;--surface:#171033;--muted:#1f1743;--line:#2e2358;--text:#ece8fb;--text2:#a49cc9;--accent:#8267f0;--btn:#6b4df0;--gold:#ffc933;--ok:#7fe0b5;--okbg:#0f3d2e;--bad:#f3a3a3;--badbg:#4a1d1d;--shadow:0 1px 2px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:460px;margin:0 auto;padding:1.2rem 1rem 2rem}
+.brand{display:flex;align-items:center;gap:.6rem;justify-content:center;margin:.4rem 0 1rem;color:var(--text2);font-size:.85rem}
+.brand img{width:34px;height:34px;border-radius:9px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:1.3rem 1.2rem}
+h1{font-size:1.4rem;line-height:1.25;margin:0 0 1.1rem;color:var(--accent)}
+.gname{color:var(--accent)}
+.sub{color:var(--text2);margin:0 0 1.1rem;font-size:.95rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:0 0 .9rem}
+input[type=text],input[type=tel]{display:block;width:100%;margin-top:.35rem;padding:.85rem .9rem;font-size:1.05rem;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;outline:none;font-family:inherit}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,63,214,.18)}
+input.bad{border-color:var(--bad)}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.err{color:var(--bad);font-size:.85rem;font-weight:500;margin:.3rem 0 0;min-height:1.1em}
+button.main{width:100%;padding:.95rem 1rem;font-size:1.05rem;font-weight:700;border:0;border-radius:12px;background:var(--btn);color:#fff;cursor:pointer;font-family:inherit}
+button.main:disabled{opacity:.6;cursor:wait}
+button.ghost{width:100%;margin-top:.7rem;padding:.8rem 1rem;font-size:1rem;font-weight:600;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--text);cursor:pointer;font-family:inherit}
+.note{font-size:.78rem;color:var(--text2);margin:.9rem 0 0}
+.box{border-radius:14px;padding:1rem;margin:0 0 1rem}
+.box.ok{background:var(--okbg);color:var(--ok)}
+.box.bad{background:var(--badbg);color:var(--bad)}
+.box b{display:block;font-size:1.05rem;color:inherit}
+.tick{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ok);color:var(--okbg);font-weight:800;margin-bottom:.4rem}
+.recent{margin:1.2rem 0 0;padding:0;list-style:none}
+.recent h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin:0 0 .4rem}
+.recent li{display:flex;justify-content:space-between;gap:.6rem;padding:.5rem 0;border-top:1px solid var(--line);font-size:.92rem}
+.recent li span:last-child{color:var(--text2);white-space:nowrap}
+.center{text-align:center}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;margin:1.5rem auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="/logo-96.png" alt="" width="34" height="34"><span>Secure registration</span></div>
+  <div class="card" id="card"><div class="spin" role="status" aria-label="Loading"></div></div>
+</div>
+<script>
+(() => {
+'use strict';
+const API = 'https://ovjwgfvjzsdvwedfnmny.supabase.co/functions/v1/lola-api';
+const KEY = 'sb_publishable_oLemIrYM5rKkTTOysqCPAg_hgYREYRE'; // public by design
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const card = $('#card');
+let group = null;
+
+const token = (() => {
+  const q = new URLSearchParams(location.search).get('c');
+  const seg = location.pathname.split('/').filter(Boolean).pop() || '';
+  return String(q || (seg === 'join.html' ? '' : seg)).trim().toLowerCase();
+})();
+
+async function call(action, extra = {}) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(API, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify({ action, token, ...extra }) });
+    const j = await r.json().catch(() => ({}));
+    return { status: r.status, ...j };
+  } catch (e) {
+    return { status: 0, error: 'No internet connection. Check your network and try again.' };
+  } finally { clearTimeout(t); }
+}
+
+// Same rules as LOLA itself.
+function normPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('233') && d.length === 12) { /* ok */ } else if (d.startsWith('0') && d.length === 10) d = '233' + d.slice(1); else if (d.length === 9) d = '233' + d; else return null;
+  return (d[3] === '2' || d[3] === '5') ? d : null;
+}
+const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]{1,78}$/u;
+const prettyPhone = l => l.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
+
+function showMessage(title, text, bad = true) {
+  card.innerHTML = `<div class="box ${bad ? 'bad' : 'ok'}"><b>${esc(title)}</b></div><p class="sub" style="margin:0">${esc(text)}</p>`;
+}
+
+function showForm(msg) {
+  card.innerHTML = `${msg || ''}
+    <h1>${esc(group.name)}</h1>
+    <form id="f" novalidate autocomplete="off">
+      <label>Full name
+        <input type="text" id="n" name="fullname" maxlength="80" autocomplete="off" autocapitalize="words" required>
+        <div class="err" id="en"></div></label>
+      <label>Phone number
+        <input type="tel" id="p" name="mobile" inputmode="tel" maxlength="20" autocomplete="off" required>
+        <div class="err" id="ep"></div></label>
+      <div class="hp" aria-hidden="true"><label>Website<input type="text" id="w" tabindex="-1" autocomplete="off"></label></div>
+      <button class="main" id="go" type="submit">Submit</button>
+      <p class="note">By submitting you agree to receive SMS messages from the organiser of this list.</p>
+    </form>`;
+  $('#f').onsubmit = submit;
+  setTimeout(() => { const n = $('#n'); if (n) n.focus({ preventScroll: true }); }, 60);
+}
+
+async function submit(e) {
+  e.preventDefault();
+  const name = $('#n').value.replace(/\s+/g, ' ').trim(), phone = $('#p').value.trim();
+  let ok = true;
+  $('#en').textContent = ''; $('#ep').textContent = ''; $('#n').classList.remove('bad'); $('#p').classList.remove('bad');
+  if (!NAME_OK.test(name)) { $('#en').textContent = 'Enter the full name using letters only.'; $('#n').classList.add('bad'); ok = false; }
+  if (!normPhone(phone)) { $('#ep').textContent = 'Enter a valid Ghana mobile number, like 0244123456.'; $('#p').classList.add('bad'); ok = false; }
+  if (!ok) { (document.querySelector('.bad') || $('#n')).focus(); return; }
+  const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving…';
+  const r = await call('join_submit', { name, phone, website: $('#w').value });
+  if (r.ok) {
+    showForm(`<div class="box ok center"><span class="tick" aria-hidden="true">✓</span><b>Saved</b>${esc(r.name)} · ${esc(prettyPhone(r.phone))}</div>`); return;
+  }
+  if (r.status === 410 || r.status === 404) { showMessage(r.closed ? 'Registration is closed' : 'Link not valid', r.error, true); return; }
+  btn.disabled = false; btn.textContent = 'Submit';
+    const bx = card.querySelector('.box'); if (bx) bx.remove();
+  card.insertAdjacentHTML('afterbegin', `<div class="box bad" role="alert"><b>${r.duplicate ? 'Already registered' : 'Not saved'}</b>${esc(r.error || 'Something went wrong. Please try again.')}</div>`);
+}
+
+(async () => {
+  if (!/^[a-z0-9][a-z0-9-]{2,79}$/.test(token)) { showMessage('Link not valid', 'This link is incomplete. Ask the person who sent it to share it again.'); return; }
+  const r = await call('join_info');
+  if (r.status === 200 && r.name) { group = r; showForm(); return; }
+  showMessage(r.closed ? 'Registration is closed' : 'Link not valid', r.error || 'Something went wrong. Please try again.');
+})();
+})();
+</script>
+</body>
+</html>

@@ -682,6 +682,50 @@ exception when others then
 end $$;
 
 -- =====================================================================
+-- SECTION 7c: class sign-up links (v2.4): each list gets its own link, named after the class
+-- =====================================================================
+alter table contact_groups
+  add column if not exists join_token   text,
+  add column if not exists join_enabled boolean not null default true,
+  add column if not exists join_class   text,
+  add column if not exists join_level   text;
+
+-- Give every existing list its own random secret code (32 hex characters).
+update contact_groups set join_token = replace(gen_random_uuid()::text, '-', '') where join_token is null;
+alter table contact_groups alter column join_token set default replace(gen_random_uuid()::text, '-', '');
+alter table contact_groups alter column join_token set not null;
+create unique index if not exists contact_groups_join_token_key on contact_groups(join_token);
+
+-- Friendly link name made from the class name, plus 4 random characters so strangers cannot guess it
+-- (example: level-100-procurement-k7x2). Made automatically for every new list.
+alter table contact_groups add column if not exists join_slug text;
+create or replace function lola_set_slug() returns trigger language plpgsql as $f$
+declare base text;
+begin
+  if new.join_slug is null or new.join_slug = '' then
+    base := trim(both '-' from regexp_replace(lower(new.name), '[^a-z0-9]+', '-', 'g'));
+    if base = '' then base := 'list'; end if;
+    new.join_slug := left(base, 50) || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 4);
+  end if;
+  return new;
+end $f$;
+revoke execute on function lola_set_slug() from public, anon, authenticated;
+drop trigger if exists t_groups_slug on contact_groups;
+create trigger t_groups_slug before insert on contact_groups for each row execute function lola_set_slug();
+update contact_groups set join_slug =
+  left(coalesce(nullif(trim(both '-' from regexp_replace(lower(name), '[^a-z0-9]+', '-', 'g')), ''), 'list'), 50) || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 4)
+  where join_slug is null;
+alter table contact_groups alter column join_slug set not null;
+create unique index if not exists contact_groups_join_slug_key on contact_groups(join_slug);
+
+-- New contacts count as eligible unless you say otherwise (consent date is filled in by the existing trigger).
+alter table contacts alter column consent_status set default 'granted';
+
+-- Which list did this person register through, and when (for your own records).
+create index if not exists cgm_added_idx on contact_group_members(group_id, added_at desc);
+
+
+-- =====================================================================
 -- SECTION 8: final lock-down of permissions
 -- =====================================================================
 revoke execute on all functions in schema public from public, anon, authenticated;
