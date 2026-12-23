@@ -11,6 +11,7 @@ manifest.webmanifest, sw.js  install-as-app + offline helper (must be separate f
 logo-96.png, favicon-32.png, apple-touch-icon.png, icon-*.png, og-image.png   your logo and share image
 vercel.json, .gitignore      security headers + class-link address; keeps keys.private.txt out of GitHub
 api/join.js                  puts the class name in the WhatsApp link preview (upload the api folder)
+vendor/                      the code libraries (Supabase, charts, Excel) hosted on your own site, so nothing loads from other websites
 keys.private.example.txt     notes template for your private values (copy to keys.private.txt; never upload)
 supabase/LOLA_SETUP.sql      ONE SQL file for a brand-new project (deletes nothing; stops if already installed)
 supabase/LOLA_GROUP_LINKS.sql  v2.4 update for an already-installed project (class sign-up links)
@@ -42,3 +43,10 @@ How to use it
 - The link looks like `lola-dun.vercel.app/join/level-100-procurement-k7x2`. The class sees only a blank form: full name and phone number. The same number cannot be registered twice in one class.
 - Open the class in Contact Groups to watch the number of registered people go up live. Download PDF / CSV gives the full class list.
 - Sending: Composer > Choose recipients > tap the class list. Tap again to remove it.
+
+## Security (v2.4)
+- Open `setup.html` > SECURITY > Run security check. It tests your live site from the outside.
+- Turn on 2-step login for your GitHub, Vercel and Supabase accounts. Whoever controls them controls LOLA.
+- Keep "Allow new users to sign up" OFF in Supabase. Use a long unique admin password.
+- Close each class link when registration ends (class > Manage this list > Close link).
+- Class links made before this update use a shorter code. Open the class > Manage this list > Make a new link to get a stronger one (the old link then stops working).

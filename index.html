@@ -403,9 +403,9 @@ window.LOLA_CONFIG = {
 /* NEVER paste a secret key, the service_role key, or the Arkesel key here. */
 
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="vendor/supabase-js-2.45.4.min.js"></script>
+<script src="vendor/chart-4.4.1.umd.min.js"></script>
+<script src="vendor/xlsx-0.18.5.full.min.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1528,6 +1528,7 @@ async function openGroup(id) {
     <ul class="list" id="gMem">${memRows(mem.data)}</ul>
     <details style="margin-top:.8rem"><summary class="link" style="cursor:pointer">Manage this list</summary>
       <div class="stack" style="margin-top:.6rem"><div class="searchbox">${ic('search')}<input id="gSearch" placeholder="Add someone from your contacts"></div><ul class="list" id="gFound"></ul>
+      ${/-[a-z0-9]{8}$/.test(g.join_slug || '') ? '' : '<p class="sub" style="margin:0;font-size:.82rem">This link uses an older, shorter code. "Make a new link" gives a stronger one (the old link then stops working).</p>'}
       <div class="row"><button class="btn ghost sm" id="gTog">${g.join_enabled ? 'Close link' : 'Reopen link'}</button><button class="btn ghost sm" id="gReset">Make a new link</button><button class="btn ghost sm" id="gRen">Edit name</button><button class="btn ghost sm" id="gDel">${ic('trash')} Delete list</button></div></div></details>
     <div class="row end" style="margin-top:1rem"><button class="btn primary" id="gDone">Done</button></div>`);
   const poll = setInterval(async () => {
@@ -1545,8 +1546,8 @@ async function openGroup(id) {
   };
   $('#gReset').onclick = async () => {
     if (!await confirmDialog('Make a new link?', 'The old link stops working straight away. Only do this if the link went to the wrong people.', 'Make new link')) return;
-    const r = crypto.getRandomValues(new Uint8Array(3)); const suf = [...r].map(x => x.toString(36)).join('').slice(0, 4).padEnd(4, 'x');
-    const base = String(g.join_slug || '').replace(/-[a-z0-9]{4}$/, '') || 'list';
+    const AL = 'abcdefghjkmnpqrstuvwxyz23456789'; const suf = [...crypto.getRandomValues(new Uint8Array(8))].map(x => AL[x % AL.length]).join('').slice(0, 8);
+    const base = String(g.join_slug || '').replace(/-[a-z0-9]{4,8}$/, '') || 'list';
     const { error } = await sb.from('contact_groups').update({ join_slug: `${base}-${suf}`, join_token: [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), join_enabled: true }).eq('id', id); if (error) return toast(error.message, 'err');
     L.audit('group_link_reset', 'group', id, { name: g.name }); toast('New link ready.', 'ok'); const { data: g2 } = await sb.from('contact_groups').select('*').eq('id', id).single(); shareModal(g2);
   };

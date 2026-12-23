@@ -102,10 +102,34 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <div class="row"><button class="btn" id="bu2">Copy new function code</button></div><div id="u2msg"></div>
 <ol><li><a href="#" data-sb="functions" target="_blank" rel="noopener">Open Edge Functions</a>, open <code>lola-api</code>, delete the old code, paste the new code, press <b>Deploy</b>. Keep <b>Verify JWT</b> OFF.</li></ol>
 <h3>Part 3. Upload the new app files to GitHub</h3>
-<p>Upload everything from the new zip, same names so files are replaced: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>vercel.json</code>, <code>manifest.webmanifest</code>, <code>GUIDE.md</code>, <code>.gitignore</code>, all the <code>.png</code> files, the <b><code>api</code> folder</b> (it holds <code>join.js</code>) and the <b><code>supabase</code> folder</b>. Commit. Vercel redeploys in about a minute. Then close and reopen LOLA once.</p>
+<p>Upload everything from the new zip, same names so files are replaced: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>vercel.json</code>, <code>manifest.webmanifest</code>, <code>GUIDE.md</code>, <code>.gitignore</code>, all the <code>.png</code> files, the <b><code>api</code> folder</b> (it holds <code>join.js</code>), the <b><code>vendor</code> folder</b> (the app's code libraries, now hosted on your own site for safety) and the <b><code>supabase</code> folder</b>. Commit. Vercel redeploys in about a minute. Then close and reopen LOLA once.</p>
 <div class="row"><button class="btn" id="bu3">Check the update</button></div><ul class="res" id="ru3"></ul>
 <h3>How to use it</h3>
 <ol><li>In LOLA open <b>Contact Groups</b>, tap <b>New class link</b>, type the class name (for example Level 100 Procurement) and tap <b>Create link</b>.</li><li>Tap <b>Send on WhatsApp</b> (or Copy link) and send it to the class or the course rep.</li><li>They see a blank form with the class name, full name and phone number. The same number cannot be added twice to one class.</li><li>Open the class in Contact Groups to watch the number of registered people go up. Use PDF or CSV for the full list.</li><li>To send: Composer, <b>Choose recipients</b>, tap the class list.</li><li>When registration is over, open the class, <b>Manage this list</b>, <b>Close link</b>.</li></ol>
+</div></details>
+
+<details id="ss"><summary><span class="n">&#128274;</span>SECURITY: checklist and live check<span class="st"></span></summary><div class="body">
+<p>Tap <b>Run security check</b> any time. It tests your live site and backend from the outside, the way a stranger would.</p>
+<div class="row"><button class="btn" id="bs1">Run security check</button></div><ul class="res" id="rs1"></ul>
+<h3>What protects LOLA</h3>
+<ul>
+<li>Only your admin login can read or change contacts, messages and keys. Strangers get nothing from the database.</li>
+<li>Your Arkesel key is stored on the server only and can never be read back.</li>
+<li>The public sign-up page can only add a name and phone number to one class. Names must be letters only. Entries are limited per device and per class, bots are caught by a hidden field and a timing check, and each number can be added only once per class.</li>
+<li>Class links use a long random code. You can close a link or make a new one at any time.</li>
+<li>All scripts are served from your own site (nothing is loaded from other websites), and the browser is told to talk only to your site and your Supabase project.</li>
+<li>LOLA signs you out after a period of inactivity.</li>
+</ul>
+<h3>What only you can do</h3>
+<ol>
+<li><b>Turn on two-step login (2FA) for your GitHub, Vercel and Supabase accounts.</b> Whoever controls these controls LOLA.</li>
+<li>Use a long, unique admin password (14+ characters, not used anywhere else). Keep "Allow new users to sign up" OFF in Supabase.</li>
+<li>Never share your Arkesel key or Supabase service key. If one leaks, make a new one at once and paste it in LOLA Settings.</li>
+<li>Close each class link when registration is finished (open the class, Manage this list, Close link). If a link goes to the wrong people, choose Make a new link.</li>
+<li>Sign out on shared phones and computers.</li>
+<li>Optional: in Supabase set the function secret <code>ALLOWED_ORIGIN</code> to your site address. If you do not set it, LOLA uses https://lola-dun.vercel.app.</li>
+<li>Optional, when you are fully set up: remove <code>setup.html</code> and the <code>supabase</code> folder from GitHub, and keep a copy on your computer. They are harmless, but strangers do not need to read how LOLA is built.</li>
+</ol>
 </div></details>
 
 <details open id="s0"><summary><span class="n">0</span>Read me first: the big picture<span class="st"></span></summary><div class="body">
@@ -177,7 +201,7 @@ footer{color:var(--t2);font-size:.82rem;text-align:center;padding:1rem}
 <details id="s5"><summary><span class="n">5</span>Put the app online (GitHub then Vercel)<span class="st"></span></summary><div class="body">
 <p>Your app address is <b>https://lola-dun.vercel.app</b>. Your project address and publishable key are already inside <code>index.html</code> (top of the script: <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>).</p>
 <h3>Updating the app</h3>
-<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>In your private GitHub repository choose <b>Add file, Upload files</b> and upload <b>every file in the main folder</b>: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, <code>.gitignore</code>, <code>GUIDE.md</code> and all the <code>.png</code> files (including <code>og-image.png</code>). Also upload the <code>api</code> folder (it holds <code>join.js</code>). Then upload the <code>supabase</code> folder (SQL and function code, no secrets). Choose the same names so files are replaced.</li><li>Press <b>Commit changes</b>. Vercel redeploys by itself in about a minute.</li></ol>
+<ol><li>Unzip <code>lola.zip</code> in your Files app.</li><li>In your private GitHub repository choose <b>Add file, Upload files</b> and upload <b>every file in the main folder</b>: <code>index.html</code>, <code>join.html</code>, <code>setup.html</code>, <code>sw.js</code>, <code>manifest.webmanifest</code>, <code>vercel.json</code>, <code>.gitignore</code>, <code>GUIDE.md</code> and all the <code>.png</code> files (including <code>og-image.png</code>). Also upload the <code>api</code> folder (it holds <code>join.js</code>) and the <code>vendor</code> folder (code libraries). Then upload the <code>supabase</code> folder (SQL and function code, no secrets). Choose the same names so files are replaced.</li><li>Press <b>Commit changes</b>. Vercel redeploys by itself in about a minute.</li></ol>
 <div class="note">If you installed LOLA on your phone earlier, close and reopen it once to load the new version. You can delete <code>setup.html</code> from GitHub when everything works; it holds no secrets, so keeping it is also safe.</div>
 <div class="step-ck"><input type="checkbox" data-step="5" id="c5"><label for="c5" style="margin:0;color:inherit">Done: lola-dun.vercel.app shows the new sign-in page</label></div></div></details>
 
@@ -423,6 +447,34 @@ $('#b4').onclick = async () => {
   show(ul, [{ s: 'warn', t: 'Unexpected answer (' + r.status + ')', d: (r.text || '').slice(0, 200) }]);
 };
 
+
+
+/* ---- security check ---- */
+$('#bs1').onclick = async () => {
+  const ul = $('#rs1'); show(ul, [{ s: 'wait', t: 'Testing…' }]); const out = [];
+  const c = await call('/rest/v1/contacts?select=id,phone_e164&limit=1');
+  if (c.status === 0) out.push({ s: 'bad', t: 'Cannot reach your project', d: c.error });
+  else if (Array.isArray(c.json) && c.json.length) out.push({ s: 'bad', t: 'DANGER: strangers can read your contacts', d: 'Run the SQL lock-down section again (LOLA_SETUP.sql section 8) or contact support.' });
+  else out.push({ s: 'ok', t: 'Strangers cannot read your contacts' });
+  for (const t of ['messages', 'system_secrets', 'sms_provider_settings']) {
+    const r = await call(`/rest/v1/${t}?select=*&limit=1`);
+    out.push(Array.isArray(r.json) && r.json.length ? { s: 'bad', t: `DANGER: strangers can read ${t}` } : { s: 'ok', t: `Strangers cannot read ${t}` });
+  }
+  const a = await call('/auth/v1/settings');
+  if (a.json && a.json.disable_signup === true) out.push({ s: 'ok', t: 'Public sign-up to your admin system is OFF' });
+  else if (a.json) out.push({ s: 'bad', t: 'Public sign-up is ON', d: 'Supabase > Authentication > Sign In / Providers > turn OFF "Allow new users to sign up".' });
+  else out.push({ s: 'warn', t: 'Could not read sign-up setting' });
+  const f = await call('/functions/v1/lola-api', { method: 'POST', body: JSON.stringify({ action: 'balance' }) });
+  out.push(f.status === 401 || f.status === 403 ? { s: 'ok', t: 'Backend refuses requests without your login' } : { s: 'bad', t: 'Backend did not refuse an anonymous request', d: 'Status ' + f.status });
+  try {
+    const h = await fetch('index.html', { cache: 'no-store' });
+    const csp = h.headers.get('content-security-policy');
+    out.push(csp ? { s: 'ok', t: 'Browser protection headers are active' } : { s: 'warn', t: 'Security headers not found', d: 'Upload the new vercel.json to GitHub and wait for Vercel to redeploy.' });
+    const ext = (await h.text()).match(/<script[^>]+src="https?:\/\/[^"]+"/g);
+    out.push(ext ? { s: 'warn', t: 'App still loads scripts from other websites', d: 'Upload the new index.html and the vendor folder.' } : { s: 'ok', t: 'All scripts come from your own site' });
+  } catch (e) { out.push({ s: 'warn', t: 'Could not check site headers' }); }
+  show(ul, out);
+};
 
 /* ---- update v2.4 ---- */
 let updSql = null;

@@ -49,7 +49,7 @@ button.ghost{width:100%;margin-top:.7rem;padding:.8rem 1rem;font-size:1rem;font-
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="/logo-96.png" alt="" width="34" height="34"><span>Secure registration</span></div>
+  <div class="brand"><img src="/logo-96.png" alt="" width="34" height="34"><span><b>LOLA</b> · Register now</span></div>
   <div class="card" id="card"><div class="spin" role="status" aria-label="Loading"></div></div>
 </div>
 <script>
@@ -60,7 +60,7 @@ const KEY = 'sb_publishable_oLemIrYM5rKkTTOysqCPAg_hgYREYRE'; // public by desig
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const card = $('#card');
-let group = null;
+let group = null, shownAt = Date.now();
 
 const token = (() => {
   const q = new URLSearchParams(location.search).get('c');
@@ -95,6 +95,7 @@ function showMessage(title, text, bad = true) {
 function showForm(msg) {
   card.innerHTML = `${msg || ''}
     <h1>${esc(group.name)}</h1>
+    <p class="sub" style="margin-top:-.7rem">Just your name and number. Takes 10 seconds.</p>
     <form id="f" novalidate autocomplete="off">
       <label>Full name
         <input type="text" id="n" name="fullname" maxlength="80" autocomplete="off" autocapitalize="words" required>
@@ -106,6 +107,7 @@ function showForm(msg) {
       <button class="main" id="go" type="submit">Submit</button>
       <p class="note">By submitting you agree to receive SMS messages from the organiser of this list.</p>
     </form>`;
+  shownAt = Date.now();
   $('#f').onsubmit = submit;
   setTimeout(() => { const n = $('#n'); if (n) n.focus({ preventScroll: true }); }, 60);
 }
@@ -119,14 +121,15 @@ async function submit(e) {
   if (!normPhone(phone)) { $('#ep').textContent = 'Enter a valid Ghana mobile number, like 0244123456.'; $('#p').classList.add('bad'); ok = false; }
   if (!ok) { (document.querySelector('.bad') || $('#n')).focus(); return; }
   const btn = $('#go'); btn.disabled = true; btn.textContent = 'Saving…';
-  const r = await call('join_submit', { name, phone, website: $('#w').value });
+  const r = await call('join_submit', { name, phone, website: $('#w').value, ft: Date.now() - shownAt });
   if (r.ok) {
     showForm(`<div class="box ok center"><span class="tick" aria-hidden="true">✓</span><b>Saved</b>${esc(r.name)} · ${esc(prettyPhone(r.phone))}</div>`); return;
   }
   if (r.status === 410 || r.status === 404) { showMessage(r.closed ? 'Registration is closed' : 'Link not valid', r.error, true); return; }
   btn.disabled = false; btn.textContent = 'Submit';
-    const bx = card.querySelector('.box'); if (bx) bx.remove();
-  card.insertAdjacentHTML('afterbegin', `<div class="box bad" role="alert"><b>${r.duplicate ? 'Already registered' : 'Not saved'}</b>${esc(r.error || 'Something went wrong. Please try again.')}</div>`);
+  const bx = card.querySelector('.box'); if (bx) bx.remove();
+  if (r.duplicate) { card.insertAdjacentHTML('afterbegin', `<div class="box ok" role="status"><b>&#10003; Already registered</b>${esc(r.error)}</div>`); return; }
+  card.insertAdjacentHTML('afterbegin', `<div class="box bad" role="alert"><b>Not saved</b>${esc(r.error || 'Something went wrong. Please try again.')}</div>`);
 }
 
 (async () => {

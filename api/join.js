@@ -22,11 +22,11 @@ module.exports = async (req, res) => {
     if (!page.ok) throw new Error('page');
     let html = await page.text();
     const title = name ? `Join ${name}` : 'Join your class list';
-    const desc = name ? `Add your full name and phone number to the ${name} list.` : 'Add your full name and phone number.';
+    const desc = name ? `${name}: just your name and number. Takes 10 seconds.` : 'Just your name and number. Takes 10 seconds.';
     const tags = `<title>${esc(title)}</title>
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${origin}/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${origin}/og-image.png">`;
+<meta property="og:image" content="${origin}/join-og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${origin}/join-og.png">`;
     html = html.replace(/<title>[\s\S]*?<\/title>/, () => tags);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');

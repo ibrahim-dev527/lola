@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "https://lola-dun.vercel.app"; // only your own site may call the backend from a browser
 const db = createClient(SB_URL, SERVICE, { auth: { persistSession: false } });
 let SECRETS: Record<string, string> | null = null;
 async function secrets() {
@@ -411,12 +411,12 @@ async function scheduler() {
 // Strangers can ONLY (a) read the list's name and (b) add a name + phone number to that one list. Nothing else is exposed.
 const JOIN_TOKEN = /^[a-z0-9][a-z0-9-]{2,79}$/; // the class link name (or an older 32-character code)
 const NAME_OK = /^[\p{L}\p{M}][\p{L}\p{M}\s.'’-]{1,78}$/u;
-const tokenHits = new Map<string, number[]>();
 function clientIp(req: Request) { return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown"; }
 async function joinPublic(req: Request, action: string, body: any) {
   const ip = clientIp(req);
   try { rateLimit("join:" + ip, action === "join_submit" ? 120 : 240); }
   catch { return json({ error: "Too many tries from this device. Wait a minute and try again." }, 429); }
+  if (JSON.stringify(body).length > 2000) return json({ error: "Request too large." }, 413);
   const token = String(body.token ?? "").trim().toLowerCase();
   if (!JOIN_TOKEN.test(token)) return json({ error: "This link is not valid. Ask the person who sent it for a new one." }, 404);
   const { data: g } = await db.from("contact_groups").select("id,name,description,join_enabled,join_class,join_level").or(`join_slug.eq.${token},join_token.eq.${token}`).maybeSingle();
@@ -426,13 +426,16 @@ async function joinPublic(req: Request, action: string, body: any) {
 
   // ---- join_submit ----
   if (String(body.website ?? "") !== "") return json({ ok: true, name: "Saved", phone: "" }); // honeypot: bots fill hidden fields
+  // Bot check: a real person needs a few seconds to type a name and number.
+  if (!(Number(body.ft) >= 2500)) return json({ error: "Please take a moment to fill in the form, then press Submit again." }, 429);
   const name = String(body.name ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
   if (!NAME_OK.test(name)) return json({ error: "Enter the full name using letters only." }, 400);
   const e164 = normGh(String(body.phone ?? ""));
   if (!e164) return json({ error: "Enter a valid Ghana mobile number, like 0244123456." }, 400);
-  const now = Date.now(); const th = (tokenHits.get(token) ?? []).filter((t) => now - t < 3600000);
-  if (th.length >= 800) return json({ error: "This link is receiving too many entries right now. Try again later." }, 429);
-  th.push(now); tokenHits.set(token, th);
+  // Lasting limit (kept in the database, so it holds even when the server restarts): at most 400 new people per class per hour.
+  const since = new Date(Date.now() - 3600000).toISOString();
+  const { count: recent } = await db.from("contact_group_members").select("contact_id", { count: "exact", head: true }).eq("group_id", g.id).gte("added_at", since);
+  if ((recent ?? 0) >= 400) return json({ error: "This link is receiving too many entries right now. Try again later." }, 429);
 
   const parts = name.split(" "); const first = parts[0], last = parts.slice(1).join(" ") || null;
   const stamp = new Date().toISOString();
@@ -442,7 +445,7 @@ async function joinPublic(req: Request, action: string, body: any) {
   if (found) {
     // Same number twice in the same class is refused (nothing is changed).
     const { data: already } = await db.from("contact_group_members").select("contact_id").eq("group_id", g.id).eq("contact_id", found.id).maybeSingle();
-    if (already) return json({ error: "This number is already registered for this class.", duplicate: true }, 409);
+    if (already) return json({ error: "Your name and number are already on this list, so there is nothing more to do.", duplicate: true }, 409);
     contactId = found.id;
     const patch: Record<string, unknown> = {};
     if (!found.full_name) { patch.full_name = name; patch.first_name = first; patch.last_name = last; }
@@ -463,7 +466,7 @@ async function joinPublic(req: Request, action: string, body: any) {
   }
   const { error: mErr } = await db.from("contact_group_members").insert({ group_id: g.id, contact_id: contactId });
   if (mErr) {
-    if (mErr.code === "23505") return json({ error: "This number is already registered for this class.", duplicate: true }, 409);
+    if (mErr.code === "23505") return json({ error: "Your name and number are already on this list, so there is nothing more to do.", duplicate: true }, 409);
     return json({ error: "Could not save right now. Please try again." }, 500);
   }
   await audit("group_link_join", "group", g.id, { phone_last4: e164.slice(-4) });
